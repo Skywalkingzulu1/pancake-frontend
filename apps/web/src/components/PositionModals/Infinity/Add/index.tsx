@@ -317,6 +317,7 @@ export const InfinityCLPositionAdd = ({ position, poolInfo }: InfinityPositionAd
           showMaxButton
           disableCurrencySelect
           title={<>&nbsp;</>}
+          wrapperProps={{ style: { backgroundColor: 'transparent' } }}
         />
         <br />
         <CurrencyInputPanelSimplify
@@ -329,6 +330,7 @@ export const InfinityCLPositionAdd = ({ position, poolInfo }: InfinityPositionAd
           showMaxButton
           disableCurrencySelect
           title={<>&nbsp;</>}
+          wrapperProps={{ style: { backgroundColor: 'transparent' } }}
         />
       </LightGreyCard>
 
