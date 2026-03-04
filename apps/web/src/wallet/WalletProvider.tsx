@@ -118,9 +118,9 @@ export const WalletProvider = (props: WalletProviderProps) => {
     <PrivyWagmiProvider reconnectOnMount config={wagmiConfig}>
       <W3WConfigProvider value={isInBinance()}>
         <WalletEnvProvider>
-          <Sync />
           <Suspense fallback={null}>
             <ChainGate>
+              <Sync />
               <SolanaProviders endpoint={endpoint}>
                 <SolanaWalletStateUpdater />
                 {children}
