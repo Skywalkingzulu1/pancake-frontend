@@ -97,24 +97,25 @@ function MPGlobalHooks() {
 
 const LoadVConsole = dynamic(() => import('components/vConsole'), { ssr: false })
 
+const CAKEPAD_BASE_MINI_APP_EMBED = JSON.stringify({
+  version: '1',
+  imageUrl: 'https://assets.pancakeswap.finance/web/og/ifo.jpg',
+  button: {
+    title: 'Open Cakepad',
+    action: {
+      type: 'launch_frame',
+      name: 'Cakepad (CAKE.PAD)',
+      url: 'https://cakepad.pancakeswap.finance/cakepad-base',
+      splashImageUrl: 'https://pancakeswap.finance/logo.png',
+      splashBackgroundColor: '#0f1220',
+    },
+  },
+})
+
 function MyApp(props: AppProps<{ initialReduxState: any; dehydratedState: any }>) {
   const { pageProps, Component, router } = props
   const store = useStore(pageProps.initialReduxState)
   const isCakepadBasePath = router.pathname.startsWith('/cakepad-base')
-  const cakepadBaseMiniAppEmbed = JSON.stringify({
-    version: '1',
-    imageUrl: 'https://assets.pancakeswap.finance/web/og/ifo.jpg',
-    button: {
-      title: 'Open Cakepad',
-      action: {
-        type: 'launch_frame',
-        name: 'Cakepad (CAKE.PAD)',
-        url: 'https://pancakeswap.finance/cakepad-base',
-        splashImageUrl: 'https://pancakeswap.finance/logo.png',
-        splashBackgroundColor: '#0f1220',
-      },
-    },
-  })
 
   return (
     <>
@@ -128,8 +129,8 @@ function MyApp(props: AppProps<{ initialReduxState: any; dehydratedState: any }>
           content="Cheaper and faster than Uniswap? Discover PancakeSwap, the leading DEX on BNB Smart Chain (BSC) with the best farms in DeFi and a lottery for CAKE."
         />
         <meta name="theme-color" content="#1FC7D4" />
-        {isCakepadBasePath && <meta name="fc:miniapp" content={cakepadBaseMiniAppEmbed} />}
-        {isCakepadBasePath && <meta name="fc:frame" content={cakepadBaseMiniAppEmbed} />}
+        {isCakepadBasePath && <meta name="fc:miniapp" content={CAKEPAD_BASE_MINI_APP_EMBED} />}
+        {isCakepadBasePath && <meta name="fc:frame" content={CAKEPAD_BASE_MINI_APP_EMBED} />}
       </Head>
       <DefaultSeo {...SEO} />
       {/* <LoadVConsole /> */}

@@ -1,7 +1,6 @@
 import { NextPageWithLayout } from 'utils/page.types'
 import IfoLayout from 'views/Cakepad/components/IfoLayout'
 import Hero from 'views/Cakepad/components/Hero'
-import dynamic from 'next/dynamic'
 import IFO from 'views/Cakepad/ifo'
 import { PageMeta } from 'components/Layout/Page'
 import { useIfoConfigs } from 'views/Cakepad/hooks/useIfoConfigs'
@@ -33,9 +32,7 @@ const View = () => {
   )
 }
 
-const CurrentIfoPage: NextPageWithLayout = dynamic(() => Promise.resolve(View), {
-  ssr: false,
-})
+const CurrentIfoPage: NextPageWithLayout = View
 
 CurrentIfoPage.chains = [ChainId.BASE]
 CurrentIfoPage.Layout = IfoLayout
