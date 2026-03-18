@@ -14,6 +14,8 @@ import useInfinityCollectFeeAction from 'views/universalFarms/hooks/useInfinityC
 import { useCheckShouldSwitchNetwork } from 'views/universalFarms/hooks'
 import { UnclaimedFeesDisplay } from '../../shared/UnclaimedFeesDisplay'
 import { FarmingRewardsDisplay } from '../../shared/FarmingRewardsDisplay'
+import { MerklRewardsDisplay } from '../../shared/MerklRewardsDisplay'
+import { IncentraRewardsDisplay } from '../../shared/IncentraRewardsDisplay'
 
 interface InfinityCLPositionHarvestProps {
   position: InfinityCLPositionDetail
@@ -111,6 +113,16 @@ export const InfinityCLPositionHarvest = ({ position, poolInfo }: InfinityCLPosi
           />
         </Box>
       ) : null}
+
+      <MerklRewardsDisplay
+        poolAddress={poolId}
+        poolProtocol={poolInfo.protocol}
+        chainId={chainId}
+        disabled={needsSwitchNetwork}
+        hideButton={needsSwitchNetwork}
+      />
+
+      <IncentraRewardsDisplay poolAddress={poolId} chainId={chainId} />
 
       {needsSwitchNetwork && (
         <Button

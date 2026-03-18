@@ -1,4 +1,5 @@
 import { getPoolId } from '@pancakeswap/infinity-sdk'
+import { Protocol } from '@pancakeswap/farms'
 import { Box, Button, Text } from '@pancakeswap/uikit'
 import { useTranslation } from '@pancakeswap/localization'
 import { useMemo } from 'react'
@@ -10,6 +11,8 @@ import { useFarmInfinityPositionActions } from 'views/universalFarms/hooks/useFa
 import { useCheckShouldSwitchNetwork } from 'views/universalFarms/hooks'
 import useAccountActiveChain from 'hooks/useAccountActiveChain'
 import { FarmingRewardsDisplay } from '../../shared/FarmingRewardsDisplay'
+import { MerklRewardsDisplay } from '../../shared/MerklRewardsDisplay'
+import { IncentraRewardsDisplay } from '../../shared/IncentraRewardsDisplay'
 
 interface InfinityBinPositionHarvestProps {
   position: InfinityBinPositionDetail
@@ -34,27 +37,37 @@ export const InfinityBinPositionHarvest = ({ position, poolInfo }: InfinityBinPo
       onDone: (receipt) => setLatestTxReceipt(receipt ?? undefined),
     })
 
-  if (!hasUnclaimedRewards || totalRewardsAmount.isLessThanOrEqualTo(0)) {
-    return (
-      <Box>
-        <Text color="textSubtle" textAlign="center" py="24px">
-          {t('No farming rewards to harvest')}
-        </Text>
-      </Box>
-    )
-  }
+  const hasFarmRewards = hasUnclaimedRewards && totalRewardsAmount.isGreaterThan(0)
 
   return (
     <Box>
-      <FarmingRewardsDisplay
-        rewardToken={bscTokens.cake}
-        rewardsAmount={rewardsCurrencyAmount?.toSignificant(6) ?? totalRewardsAmount.toFixed(6)}
-        rewardsUSD={totalRewardsUSD}
-        onHarvest={onHarvest}
-        harvesting={attemptingTx}
-        disabled={attemptingTx || !hasUnclaimedRewards}
+      {hasFarmRewards ? (
+        <FarmingRewardsDisplay
+          rewardToken={bscTokens.cake}
+          rewardsAmount={rewardsCurrencyAmount?.toSignificant(6) ?? totalRewardsAmount.toFixed(6)}
+          rewardsUSD={totalRewardsUSD}
+          onHarvest={onHarvest}
+          harvesting={attemptingTx}
+          disabled={attemptingTx || !hasUnclaimedRewards}
+          hideButton={needsSwitchNetwork}
+        />
+      ) : null}
+
+      <MerklRewardsDisplay
+        poolAddress={poolId}
+        poolProtocol={Protocol.InfinityBIN}
+        chainId={chainId}
+        disabled={needsSwitchNetwork}
         hideButton={needsSwitchNetwork}
       />
+
+      <IncentraRewardsDisplay poolAddress={poolId} chainId={chainId} />
+
+      {!hasFarmRewards ? (
+        <Text color="textSubtle" textAlign="center" py="24px">
+          {t('No farming rewards to harvest')}
+        </Text>
+      ) : null}
 
       {needsSwitchNetwork && (
         <Button

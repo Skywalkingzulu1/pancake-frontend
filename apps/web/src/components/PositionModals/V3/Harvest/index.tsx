@@ -1,5 +1,6 @@
 import { useTranslation } from '@pancakeswap/localization'
 import { Currency } from '@pancakeswap/sdk'
+import { Protocol } from '@pancakeswap/farms'
 import { Box, Button } from '@pancakeswap/uikit'
 import { CAKE } from '@pancakeswap/tokens'
 import { useCurrencyUsdPrice } from 'hooks/useCurrencyUsdPrice'
@@ -19,6 +20,8 @@ import { useCheckShouldSwitchNetwork } from 'views/universalFarms/hooks'
 import { useAccount } from 'wagmi'
 import { UnclaimedFeesDisplay } from '../../shared/UnclaimedFeesDisplay'
 import { FarmingRewardsDisplay } from '../../shared/FarmingRewardsDisplay'
+import { MerklRewardsDisplay } from '../../shared/MerklRewardsDisplay'
+import { IncentraRewardsDisplay } from '../../shared/IncentraRewardsDisplay'
 
 interface V3PositionHarvestProps {
   position: PositionDetail
@@ -131,6 +134,16 @@ export const V3PositionHarvest = ({ position, poolInfo }: V3PositionHarvestProps
           />
         </Box>
       ) : null}
+
+      <MerklRewardsDisplay
+        poolAddress={poolInfo.lpAddress}
+        poolProtocol={Protocol.V3}
+        chainId={chainId}
+        disabled={needsSwitchNetwork}
+        hideButton={needsSwitchNetwork}
+      />
+
+      <IncentraRewardsDisplay poolAddress={poolInfo.lpAddress} chainId={chainId} />
 
       {needsSwitchNetwork && (
         <Button
