@@ -1,5 +1,6 @@
-import { ChainId, Chains, NonEVMChainId, UnifiedChainId } from '@pancakeswap/chains'
+import { ChainId, Chains, NonEVMChainId, UnifiedChainId, isEvm } from '@pancakeswap/chains'
 import { useTranslation } from '@pancakeswap/localization'
+import { isPhantomEvmChainSupported } from '@pancakeswap/ui-wallets'
 import {
   appearAnimation,
   ArrowDropDownIcon,
@@ -17,6 +18,7 @@ import take from 'lodash/take'
 import { useMemo, useRef } from 'react'
 import { css, styled } from 'styled-components'
 import { useRouter } from 'next/router'
+import useIsPhantomConnector from 'wallet/hook/useIsPhantomConnector'
 
 import { chainNameConverter } from 'utils/chainNameConverter'
 import { useBridgeAvailableChains } from 'views/Swap/Bridge/hooks'
@@ -80,6 +82,7 @@ export default function SwapNetworkSelection({
   onSelect: (chainId: UnifiedChainId) => void
 }) {
   const { chainId: activeChainId } = useActiveChainId()
+  const isPhantomConnector = useIsPhantomConnector()
   const isTWAP = useIsTwap()
 
   const usedChainId = chainId ?? activeChainId
@@ -97,10 +100,26 @@ export default function SwapNetworkSelection({
 
   const supportedChains = useMemo(() => {
     if (showOnlySelectedChain) {
-      return Chains.filter((chain) => chain.id === usedChainId)
+      return Chains.filter((chain) => {
+        if (chain.id !== usedChainId) {
+          return false
+        }
+        if (isPhantomConnector && isEvm(chain.id) && !isPhantomEvmChainSupported(chain.id)) {
+          return false
+        }
+        return true
+      })
     }
     if (isDependent) {
-      return Chains.filter((chain) => chain.id === usedChainId || supportedBridgeChains.includes(chain.id))
+      return Chains.filter((chain) => {
+        if (!(chain.id === usedChainId || supportedBridgeChains.includes(chain.id))) {
+          return false
+        }
+        if (isPhantomConnector && isEvm(chain.id) && !isPhantomEvmChainSupported(chain.id)) {
+          return false
+        }
+        return true
+      })
     }
 
     return Chains.filter((chain) => {
@@ -117,12 +136,18 @@ export default function SwapNetworkSelection({
       }
 
       if (customChains) {
-        return customChains.includes(chain.id as number)
+        if (!customChains.includes(chain.id as number)) {
+          return false
+        }
+      }
+
+      if (isPhantomConnector && isEvm(chain.id) && !isPhantomEvmChainSupported(chain.id)) {
+        return false
       }
 
       return true
     })
-  }, [supportedBridgeChains, usedChainId, isDependent, customChains, showOnlySelectedChain])
+  }, [supportedBridgeChains, usedChainId, isDependent, customChains, showOnlySelectedChain, isPhantomConnector])
 
   const selectedChain = useMemo(
     () => supportedChains.find((chain) => chain.id === usedChainId),

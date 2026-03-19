@@ -1,6 +1,7 @@
-import { isSolana, UnifiedChainId } from '@pancakeswap/chains'
+import { isEvm, isSolana, UnifiedChainId } from '@pancakeswap/chains'
 import { useTranslation } from '@pancakeswap/localization'
 import { Currency, Percent, UnifiedCurrency, UnifiedCurrencyAmount } from '@pancakeswap/sdk'
+import { isPhantomEvmChainSupported } from '@pancakeswap/ui-wallets'
 import { Box, FlexGap, Image, Skeleton, Text } from '@pancakeswap/uikit'
 import { formatAmount } from '@pancakeswap/utils/formatFractions'
 import replaceBrowserHistoryMultiple from '@pancakeswap/utils/replaceBrowserHistoryMultiple'
@@ -28,6 +29,7 @@ import { maxUnifiedAmountSpend } from 'utils/maxAmountSpend'
 import { getDefaultToken } from 'views/Swap/utils'
 import { useBridgeAvailableChains } from 'views/Swap/Bridge/hooks'
 import { isRwaTokenFnAtom } from 'quoter/atom/rwaTokenAtoms'
+import useIsPhantomConnector from 'wallet/hook/useIsPhantomConnector'
 import useWarningImport from '../../Swap/hooks/useWarningImport'
 import { useIsWrapping } from '../../Swap/V3Swap/hooks'
 import { AssignRecipientButton, FlipButton } from './FlipButton'
@@ -147,7 +149,8 @@ export const handleCurrencySelectFn = async ({
 
 export function FormMain({ inputAmount, outputAmount, tradeLoading, isUserInsufficientBalance }: Props) {
   const { t } = useTranslation()
-  const { solanaAccount, account } = useAccountActiveChain()
+  const { solanaAccount, account, chainId: activeChainId } = useAccountActiveChain()
+  const isPhantomConnector = useIsPhantomConnector()
 
   const {
     independentField,
@@ -263,6 +266,18 @@ export function FormMain({ inputAmount, outputAmount, tradeLoading, isUserInsuff
 
   const handleCurrencySelect = useCallback(
     async (newCurrency: UnifiedCurrency, field: Field) => {
+      if (isPhantomConnector && isEvm(newCurrency.chainId) && !isPhantomEvmChainSupported(newCurrency.chainId)) {
+        const fallbackChainId = inputChainId || activeChainId
+        const fallbackTokenAddress = getDefaultToken(fallbackChainId)
+        if (field === Field.OUTPUT && fallbackTokenAddress) {
+          onCurrencySelection(Field.OUTPUT, {
+            address: fallbackTokenAddress as `0x${string}`,
+            chainId: fallbackChainId,
+          } as Currency)
+        }
+        return Promise.resolve()
+      }
+
       return handleCurrencySelectFn({
         onCurrencySelection,
         canSwitchToChain,
@@ -290,6 +305,8 @@ export function FormMain({ inputAmount, outputAmount, tradeLoading, isUserInsuff
       outputCurrencyId,
       router,
       isRwaTokenFn,
+      isPhantomConnector,
+      activeChainId,
     ],
   )
   const handleInputSelect = useCallback(
@@ -314,6 +331,23 @@ export function FormMain({ inputAmount, outputAmount, tradeLoading, isUserInsuff
   const outputLoading = typedValue ? isTypingInput && tradeLoading : false
 
   const isBridge = inputCurrency?.chainId !== outputCurrency?.chainId
+
+  useEffect(() => {
+    if (!isPhantomConnector || !outputChainId || !isEvm(outputChainId) || isPhantomEvmChainSupported(outputChainId)) {
+      return
+    }
+
+    const fallbackChainId = inputChainId || activeChainId
+    const fallbackTokenAddress = getDefaultToken(fallbackChainId)
+    if (!fallbackTokenAddress) {
+      return
+    }
+
+    onCurrencySelection(Field.OUTPUT, {
+      address: fallbackTokenAddress as `0x${string}`,
+      chainId: fallbackChainId,
+    } as Currency)
+  }, [isPhantomConnector, outputChainId, inputChainId, activeChainId, onCurrencySelection])
 
   return (
     <FormContainer>
