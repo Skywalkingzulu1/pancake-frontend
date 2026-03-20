@@ -118,7 +118,7 @@ export function useSolanaHarvestModalData(): SolanaHarvestModalData {
 
   // Batch simulate rewards for all positions
   const rewardQueries = useQueries({
-    queries: positionsWithPool.map(({ position, poolInfo, key }) => ({
+    queries: positionsWithPool.map(({ position, poolInfo }) => ({
       queryKey: [
         'solana-harvest-modal-reward',
         poolInfo.poolId,
@@ -150,7 +150,7 @@ export function useSolanaHarvestModalData(): SolanaHarvestModalData {
     let totalUSD = 0
 
     for (let i = 0; i < positionsWithPool.length; i++) {
-      const { key, position, pool, poolInfo } = positionsWithPool[i]
+      const { key, position, pool } = positionsWithPool[i]
       const simResult = rewardQueries[i]?.data
 
       const prices = tokenPrices ?? {}

@@ -1,5 +1,5 @@
 import { useTranslation } from '@pancakeswap/localization'
-import { Button, FlexGap, Message, MessageText, PreTitle, Text } from '@pancakeswap/uikit'
+import { Button, CircleLoader, Dots, FlexGap, Message, MessageText, PreTitle, Text } from '@pancakeswap/uikit'
 import { formatFiatNumber } from '@pancakeswap/utils/formatFiatNumber'
 import { LightGreyCard } from '@pancakeswap/widgets-internal'
 import { useAtomValue } from 'jotai'
@@ -22,9 +22,15 @@ interface SolanaHarvestPanelProps {
   positions: SolanaPositionItem[]
   totalEarningsUSD: number
   harvestTargets: SolanaHarvestTarget[]
+  isLoading?: boolean
 }
 
-export function SolanaHarvestPanel({ positions, totalEarningsUSD, harvestTargets }: SolanaHarvestPanelProps) {
+export function SolanaHarvestPanel({
+  positions,
+  totalEarningsUSD,
+  harvestTargets,
+  isLoading = false,
+}: SolanaHarvestPanelProps) {
   const { t } = useTranslation()
   const txMap = useAtomValue(harvestTxMapAtom)
   const harvesting = useAtomValue(harvestingAtom)
@@ -42,6 +48,25 @@ export function SolanaHarvestPanel({ positions, totalEarningsUSD, harvestTargets
   )
 
   const noRewards = positions.length === 0
+
+  if (isLoading) {
+    return (
+      <LightGreyCard padding="16px" borderRadius="24px" style={{ fontVariantNumeric: 'tabular-nums' }}>
+        <FlexGap justifyContent="space-between" alignItems="center" mb="12px">
+          <PreTitle color="secondary">{t('SOLANA POSITIONS')}</PreTitle>
+          <Text bold fontSize="16px" color="textDisabled">
+            —
+          </Text>
+        </FlexGap>
+        <FlexGap alignItems="center" gap="12px" justifyContent="center" py="24px">
+          <CircleLoader size="20px" />
+          <Text color="textSubtle" fontSize="14px">
+            <Dots>{t('Loading positions')}</Dots>
+          </Text>
+        </FlexGap>
+      </LightGreyCard>
+    )
+  }
 
   return (
     <LightGreyCard padding="16px" borderRadius="24px" style={{ fontVariantNumeric: 'tabular-nums' }}>

@@ -157,6 +157,8 @@ export interface EvmHarvestPanelProps {
   v3StakedTokenIds: string[]
   v2Targets: V2HarvestTarget[]
   otherChainsWithRewards?: number[]
+  /** When true, hide the switch-network message until the other-chains scan finishes */
+  otherChainsLoading?: boolean
   onSwitchChain?: (chainId: number) => void
 }
 
@@ -169,6 +171,7 @@ export function EvmHarvestPanel({
   v3StakedTokenIds,
   v2Targets,
   otherChainsWithRewards = [],
+  otherChainsLoading = false,
   onSwitchChain,
 }: EvmHarvestPanelProps) {
   const { t } = useTranslation()
@@ -316,7 +319,7 @@ export function EvmHarvestPanel({
         </>
       )}
 
-      {otherChainsWithRewards.length > 0 && (
+      {!otherChainsLoading && otherChainsWithRewards.length > 0 && (
         <Message variant="primary" mt="12px">
           <MessageText>
             {t('You also have earnings on ')}{' '}

@@ -1,16 +1,6 @@
 import { useTranslation } from '@pancakeswap/localization'
-import {
-  CircleLoader,
-  Dots,
-  FlexGap,
-  Loading,
-  ModalV2,
-  ModalV2Props,
-  MotionModal,
-  Spinner,
-  SwapSpinner,
-  Text,
-} from '@pancakeswap/uikit'
+import { CircleLoader, Dots, FlexGap, ModalV2, ModalV2Props, MotionModal, Text } from '@pancakeswap/uikit'
+import { LightGreyCard } from '@pancakeswap/widgets-internal'
 import { useSetAtom } from 'jotai'
 import { useCallback } from 'react'
 import { useWallet } from '@solana/wallet-adapter-react'
@@ -46,7 +36,9 @@ export function HarvestEarningsModal({ isOpen, onDismiss }: HarvestEarningsModal
     solanaPositions,
     solanaTotalEarningsUSD,
     solanaHarvestTargets,
-    isLoading,
+    isCurrentChainEvmLoading,
+    isOtherChainsEvmLoading,
+    solanaLoading,
   } = useHarvestModalData()
 
   const handleDismiss = useCallback(() => {
@@ -70,23 +62,26 @@ export function HarvestEarningsModal({ isOpen, onDismiss }: HarvestEarningsModal
         onDismiss={handleDismiss}
         width="480px"
       >
-        {isLoading ? (
-          <FlexGap alignItems="center" gap="12px" mx="auto" mt="48px">
-            <CircleLoader size="20px" />
-            <Text color="textSubtle" textAlign="center" fontSize="14px">
-              <Dots>{t('Loading positions')}</Dots>
-            </Text>
-          </FlexGap>
-        ) : (
-          <FlexGap flexDirection="column" gap="16px">
-            {hasSolanaWallet && (
-              <SolanaHarvestPanel
-                positions={solanaPositions}
-                totalEarningsUSD={solanaTotalEarningsUSD}
-                harvestTargets={solanaHarvestTargets}
-              />
-            )}
+        <FlexGap flexDirection="column" gap="16px">
+          {hasSolanaWallet && (
+            <SolanaHarvestPanel
+              isLoading={solanaLoading}
+              positions={solanaPositions}
+              totalEarningsUSD={solanaTotalEarningsUSD}
+              harvestTargets={solanaHarvestTargets}
+            />
+          )}
 
+          {isCurrentChainEvmLoading ? (
+            <LightGreyCard padding="16px" borderRadius="24px">
+              <FlexGap alignItems="center" gap="12px" justifyContent="center" py="32px">
+                <CircleLoader size="20px" />
+                <Text color="textSubtle" fontSize="14px">
+                  <Dots>{t('Loading positions')}</Dots>
+                </Text>
+              </FlexGap>
+            </LightGreyCard>
+          ) : (
             <EvmHarvestPanel
               v3HarvestPositions={v3HarvestPositions}
               infinityHarvestPositions={infinityHarvestPositions}
@@ -96,10 +91,11 @@ export function HarvestEarningsModal({ isOpen, onDismiss }: HarvestEarningsModal
               v3StakedTokenIds={v3StakedTokenIds}
               v2Targets={v2Targets}
               otherChainsWithRewards={otherChainsWithRewards}
+              otherChainsLoading={isOtherChainsEvmLoading}
               onSwitchChain={handleSwitchChain}
             />
-          </FlexGap>
-        )}
+          )}
+        </FlexGap>
       </MotionModal>
     </ModalV2>
   )

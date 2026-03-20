@@ -1,5 +1,6 @@
 import { Protocol, fetchAllUniversalFarmsMap } from '@pancakeswap/farms'
-import { useMemo } from 'react'
+import { useAtomValue, useSetAtom } from 'jotai'
+import { useEffect, useMemo } from 'react'
 import { useAccount } from 'wagmi'
 import BigNumber from 'bignumber.js'
 import { isSolana } from '@pancakeswap/chains'
@@ -33,6 +34,14 @@ import { useAllEvmChainIds } from 'views/universalFarms/hooks/useMultiChains'
 
 import type { V2HarvestTarget } from './useEvmHarvestAll'
 import { useSolanaHarvestModalData, type SolanaHarvestModalData } from './useSolanaHarvestModalData'
+import {
+  flushHarvestModalEvmPositionsCache,
+  harvestModalCurrentChainEvmPositionsPending,
+  harvestModalEvmPositionsCacheAtom,
+  harvestModalOtherChainsScanSatisfied,
+  mergeHarvestModalChainSlice,
+  mergeHarvestModalOtherChainsSlice,
+} from '../state/harvestModalEvmPositionsCache'
 
 export interface V3HarvestPositionEnriched {
   position: PositionDetail
@@ -59,27 +68,187 @@ export interface HarvestModalData {
   solanaTotalEarningsUSD: number
   solanaHarvestTargets: SolanaHarvestModalData['solanaHarvestTargets']
   totalEarningsUSD: number
-  isLoading: boolean
+  /** True while fetching EVM position data for the active chain only */
+  isCurrentChainEvmLoading: boolean
+  /** True while scanning other EVM chains for the switch-network alert */
+  isOtherChainsEvmLoading: boolean
+  solanaLoading: boolean
 }
 
 /**
- * Self-contained hook: fetches all EVM + Solana positions and computes harvest data.
+ * Fetches EVM positions for the active chain first (for immediate UI), other EVM chains
+ * in parallel for the switch-network alert, and Solana via useSolanaHarvestModalData.
  */
 export function useHarvestModalData(): HarvestModalData {
   const { chainId } = useActiveChainId()
   const { address: account } = useAccount()
   const cakePrice = useCakePrice()
   const allEvmChainIds = useAllEvmChainIds()
+  const harvestEvmCache = useAtomValue(harvestModalEvmPositionsCacheAtom)
+  const setHarvestEvmCache = useSetAtom(harvestModalEvmPositionsCacheAtom)
 
-  // --- Raw position fetching ---
-  const { data: infinityCLAll, pending: p1 } = useAccountInfinityCLPositions(allEvmChainIds, account)
-  const { data: infinityBinAll, pending: p2 } = useAccountInfinityBinPositions(account, allEvmChainIds)
-  const { data: v3All, pending: p3 } = useAccountV3Positions(allEvmChainIds, account)
-  const { data: v2All, pending: p4 } = useAccountV2LpDetails(allEvmChainIds, account)
-  const { data: stableAll, pending: p5 } = useAccountStableLpDetails(allEvmChainIds, account)
-  const { data: infinityStableAll, pending: p6 } = useAccountInfinityStablePositions(allEvmChainIds, account)
+  const currentEvmChainIds = useMemo(() => (chainId != null && !isSolana(chainId) ? [chainId] : []), [chainId])
+  const otherEvmChainIds = useMemo(() => allEvmChainIds.filter((id) => id !== chainId), [allEvmChainIds, chainId])
 
-  const isLoading = p1 || p2 || p3 || p4 || p5 || p6
+  // --- Current chain: show harvest UI as soon as this completes ---
+  const { data: infinityCLCurrent, pending: p1c } = useAccountInfinityCLPositions(currentEvmChainIds, account)
+  const { data: infinityBinCurrent, pending: p2c } = useAccountInfinityBinPositions(account, currentEvmChainIds)
+  const { data: v3Current, pending: p3c } = useAccountV3Positions(currentEvmChainIds, account)
+  const { data: v2Current, pending: p4c } = useAccountV2LpDetails(currentEvmChainIds, account)
+  const { data: stableCurrent, pending: p5c } = useAccountStableLpDetails(currentEvmChainIds, account)
+  const { data: infinityStableCurrent, pending: p6c } = useAccountInfinityStablePositions(currentEvmChainIds, account)
+
+  // --- Other chains: background scan for “switch network” message ---
+  const { data: infinityCLOther, pending: p1o } = useAccountInfinityCLPositions(otherEvmChainIds, account)
+  const { data: infinityBinOther, pending: p2o } = useAccountInfinityBinPositions(account, otherEvmChainIds)
+  const { data: v3Other, pending: p3o } = useAccountV3Positions(otherEvmChainIds, account)
+
+  useEffect(() => {
+    setHarvestEvmCache((prev) =>
+      flushHarvestModalEvmPositionsCache(prev, {
+        account,
+        chainId,
+        current: {
+          p1c,
+          p2c,
+          p3c,
+          p4c,
+          p5c,
+          p6c,
+          infinityCL: infinityCLCurrent,
+          infinityBin: infinityBinCurrent,
+          v3: v3Current,
+          v2: v2Current,
+          stable: stableCurrent,
+          infinityStable: infinityStableCurrent,
+        },
+        otherChainIds: otherEvmChainIds,
+        other: {
+          p1o,
+          p2o,
+          p3o,
+          infinityCL: infinityCLOther,
+          infinityBin: infinityBinOther,
+          v3: v3Other,
+        },
+      }),
+    )
+  }, [
+    account,
+    chainId,
+    p1c,
+    p2c,
+    p3c,
+    p4c,
+    p5c,
+    p6c,
+    infinityCLCurrent,
+    infinityBinCurrent,
+    v3Current,
+    v2Current,
+    stableCurrent,
+    infinityStableCurrent,
+    p1o,
+    p2o,
+    p3o,
+    infinityCLOther,
+    infinityBinOther,
+    v3Other,
+    otherEvmChainIds,
+    setHarvestEvmCache,
+  ])
+
+  const {
+    infinityCL: infinityCLForCurrent,
+    infinityBin: infinityBinForCurrent,
+    v3: v3ForCurrent,
+    v2: v2ForCurrent,
+    stable: stableForCurrent,
+    infinityStable: infinityStableForCurrent,
+  } = useMemo(
+    () => ({
+      infinityCL: mergeHarvestModalChainSlice(account, harvestEvmCache, chainId, p1c, infinityCLCurrent, 'infinityCL'),
+      infinityBin: mergeHarvestModalChainSlice(
+        account,
+        harvestEvmCache,
+        chainId,
+        p2c,
+        infinityBinCurrent,
+        'infinityBin',
+      ),
+      v3: mergeHarvestModalChainSlice(account, harvestEvmCache, chainId, p3c, v3Current, 'v3'),
+      v2: mergeHarvestModalChainSlice(account, harvestEvmCache, chainId, p4c, v2Current, 'v2'),
+      stable: mergeHarvestModalChainSlice(account, harvestEvmCache, chainId, p5c, stableCurrent, 'stable'),
+      infinityStable: mergeHarvestModalChainSlice(
+        account,
+        harvestEvmCache,
+        chainId,
+        p6c,
+        infinityStableCurrent,
+        'infinityStable',
+      ),
+    }),
+    [
+      account,
+      harvestEvmCache,
+      chainId,
+      p1c,
+      p2c,
+      p3c,
+      p4c,
+      p5c,
+      p6c,
+      infinityCLCurrent,
+      infinityBinCurrent,
+      v3Current,
+      v2Current,
+      stableCurrent,
+      infinityStableCurrent,
+    ],
+  )
+
+  const {
+    v3: v3OtherMerged,
+    infinityCL: infinityCLOtherMerged,
+    infinityBin: infinityBinOtherMerged,
+  } = useMemo(
+    () => ({
+      v3: mergeHarvestModalOtherChainsSlice(account, harvestEvmCache, otherEvmChainIds, p3o, v3Other, 'v3'),
+      infinityCL: mergeHarvestModalOtherChainsSlice(
+        account,
+        harvestEvmCache,
+        otherEvmChainIds,
+        p1o,
+        infinityCLOther,
+        'infinityCL',
+      ),
+      infinityBin: mergeHarvestModalOtherChainsSlice(
+        account,
+        harvestEvmCache,
+        otherEvmChainIds,
+        p2o,
+        infinityBinOther,
+        'infinityBin',
+      ),
+    }),
+    [account, harvestEvmCache, otherEvmChainIds, p1o, p2o, p3o, infinityCLOther, infinityBinOther, v3Other],
+  )
+
+  const isCurrentChainPositionsLayerLoading = useMemo(
+    () =>
+      harvestModalCurrentChainEvmPositionsPending(account, harvestEvmCache, chainId, {
+        p1c,
+        p2c,
+        p3c,
+        p4c,
+        p5c,
+        p6c,
+      }),
+    [account, harvestEvmCache, chainId, p1c, p2c, p3c, p4c, p5c, p6c],
+  )
+
+  const isOtherChainsEvmLoading =
+    (p1o || p2o || p3o) && !harvestModalOtherChainsScanSatisfied(account, harvestEvmCache, otherEvmChainIds)
 
   const { data: farmsMap } = useQuery({
     queryKey: ['fetchAllUniversalFarmsMap'],
@@ -90,10 +259,10 @@ export function useHarvestModalData(): HarvestModalData {
   // --- Infinity: positions on current chain with liquidity ---
   const infinityPositions = useMemo(
     () =>
-      [...(infinityCLAll ?? []), ...(infinityBinAll ?? [])].filter(
+      [...infinityCLForCurrent, ...infinityBinForCurrent].filter(
         (p): p is InfinityCLPositionDetail | InfinityBinPositionDetail => p.chainId === chainId && p.liquidity > 0n,
       ),
-    [infinityCLAll, infinityBinAll, chainId],
+    [infinityCLForCurrent, infinityBinForCurrent, chainId],
   )
 
   // --- Per-position Infinity earnings: fetch ALL pool rewards in one call ---
@@ -149,11 +318,11 @@ export function useHarvestModalData(): HarvestModalData {
   // --- V3: staked on current chain ---
   const v3StakedPositions = useMemo(
     () =>
-      v3All.filter(
+      v3ForCurrent.filter(
         (p): p is PositionDetail =>
           !isSolana(p.chainId) && p.chainId === chainId && Boolean(p.isStaked) && p.tokenId !== undefined,
       ),
-    [v3All, chainId],
+    [v3ForCurrent, chainId],
   )
 
   // All staked IDs (needed to query pending rewards for every position)
@@ -166,6 +335,8 @@ export function useHarvestModalData(): HarvestModalData {
     stakedBigIntIds,
     chainId,
   )
+
+  const isCurrentChainEvmLoading = isCurrentChainPositionsLayerLoading || v3EarningsLoading
 
   const v3HarvestPositions = useMemo((): V3HarvestPositionEnriched[] => {
     return v3StakedPositions
@@ -186,17 +357,18 @@ export function useHarvestModalData(): HarvestModalData {
 
   // --- V2: staked on current chain ---
   const v2Positions = useMemo(
-    () => v2All.filter((p) => p.pair.chainId === chainId && Boolean(p.isStaked) && p.farmingBalance.greaterThan(0)),
-    [v2All, chainId],
+    () =>
+      v2ForCurrent.filter((p) => p.pair.chainId === chainId && Boolean(p.isStaked) && p.farmingBalance.greaterThan(0)),
+    [v2ForCurrent, chainId],
   )
 
   // --- Stable: staked on current chain (regular + Infinity stable) ---
   const stablePositions = useMemo(() => {
-    const all = [...stableAll, ...infinityStableAll]
+    const all = [...stableForCurrent, ...infinityStableForCurrent]
     return all.filter(
       (p) => p.pair.liquidityToken.chainId === chainId && Boolean(p.isStaked) && p.farmingBalance.greaterThan(0),
     )
-  }, [stableAll, infinityStableAll, chainId])
+  }, [stableForCurrent, infinityStableForCurrent, chainId])
 
   // --- V2/Stable harvest targets ---
   const v2Targets = useMemo((): V2HarvestTarget[] => {
@@ -225,18 +397,20 @@ export function useHarvestModalData(): HarvestModalData {
     return targets
   }, [v2Positions, stablePositions, farmsMap, chainId])
 
-  // --- Other EVM chains with staked positions ---
+  // --- Other EVM chains with staked / Infinity liquidity (from background scan) ---
+  // When the active chain is Solana, otherEvmChainIds is all EVM chains, so this still surfaces
+  // “switch network” targets. When active is EVM, v3Other / infinity*Other exclude the current chain.
   const otherChainsWithRewards = useMemo(() => {
-    if (!chainId) return []
+    if (chainId == null) return []
     const others = new Set<number>()
-    for (const p of v3All) {
-      if (p.chainId !== chainId && !isSolana(p.chainId) && p.isStaked) others.add(p.chainId)
+    for (const p of v3OtherMerged) {
+      if (!isSolana(p.chainId) && p.isStaked) others.add(p.chainId)
     }
-    for (const p of [...(infinityCLAll ?? []), ...(infinityBinAll ?? [])]) {
-      if (p.chainId !== chainId && !isSolana(p.chainId) && p.liquidity > 0n) others.add(p.chainId)
+    for (const p of [...infinityCLOtherMerged, ...infinityBinOtherMerged]) {
+      if (!isSolana(p.chainId) && p.liquidity > 0n) others.add(p.chainId)
     }
     return Array.from(others)
-  }, [v3All, infinityCLAll, infinityBinAll, chainId])
+  }, [v3OtherMerged, infinityCLOtherMerged, infinityBinOtherMerged, chainId])
 
   const evmTotalEarningsUSD = useMemo(
     () =>
@@ -260,6 +434,8 @@ export function useHarvestModalData(): HarvestModalData {
     solanaTotalEarningsUSD,
     solanaHarvestTargets,
     totalEarningsUSD: evmTotalEarningsUSD + solanaTotalEarningsUSD,
-    isLoading: isLoading || v3EarningsLoading || solanaLoading,
+    isCurrentChainEvmLoading,
+    isOtherChainsEvmLoading,
+    solanaLoading,
   }
 }
