@@ -1,102 +1,72 @@
 import { useCallback } from 'react'
 import { useSetAtom } from 'jotai'
-import { useHarvestRewardCallback } from 'hooks/solana/useHarvestRewardCallback'
-import { SolanaV3PositionDetail } from 'state/farmsV4/state/accountPositions/type'
-import { SolanaV3Pool } from 'state/pools/solana'
+import { useSolanaClmmHarvestAllRewards, type SolanaHarvestTarget } from 'hooks/solana/useSolanaClmmHarvestAllRewards'
 
 import { HarvestTxStatus, setHarvestStatusAtom, harvestingAtom } from '../state/atoms'
 
-export interface SolanaHarvestTarget {
-  key: string
-  position: SolanaV3PositionDetail
-  poolInfo: SolanaV3Pool
+export type { SolanaHarvestTarget }
+
+type StatusUpdate = { key: string; status: HarvestTxStatus; hash?: string; error?: string }
+
+function applyBatchPending(setStatus: (u: StatusUpdate) => void, rowKeys: string[]) {
+  for (const key of rowKeys) {
+    setStatus({ key, status: HarvestTxStatus.Pending })
+  }
+}
+
+function applyBatchSuccess(setStatus: (u: StatusUpdate) => void, rowKeys: string[]) {
+  for (const key of rowKeys) {
+    setStatus({ key, status: HarvestTxStatus.Success })
+  }
+}
+
+function applyBatchFailed(setStatus: (u: StatusUpdate) => void, rowKeys: string[], error: string) {
+  for (const key of rowKeys) {
+    setStatus({ key, status: HarvestTxStatus.Failed, error })
+  }
 }
 
 export function useSolanaHarvestAll(targets: SolanaHarvestTarget[]) {
-  const harvestReward = useHarvestRewardCallback()
+  const { executeHarvestAll } = useSolanaClmmHarvestAllRewards()
   const setStatus = useSetAtom(setHarvestStatusAtom)
   const setHarvesting = useSetAtom(harvestingAtom)
+
+  const runHarvestBatch = useCallback(async () => {
+    const rowKeys = targets.map((t) => t.key)
+    applyBatchPending(setStatus, rowKeys)
+    try {
+      await executeHarvestAll(targets)
+      applyBatchSuccess(setStatus, rowKeys)
+    } catch (e) {
+      const message = e instanceof Error ? e.message : 'Harvest failed'
+      applyBatchFailed(setStatus, rowKeys, message)
+    }
+  }, [targets, executeHarvestAll, setStatus])
 
   const harvestAll = useCallback(async () => {
     if (targets.length === 0) return
     setHarvesting(true)
-
-    for (const target of targets) {
-      setStatus({ key: target.key, status: HarvestTxStatus.Pending })
-      try {
-        // eslint-disable-next-line no-await-in-loop
-        await new Promise<void>((resolve, reject) => {
-          harvestReward({
-            params: {
-              poolInfo: target.poolInfo,
-              position: target.position,
-            },
-            onSent: (txId) => {
-              setStatus({ key: target.key, status: HarvestTxStatus.Pending, hash: txId })
-            },
-            onConfirmed: () => {
-              setStatus({ key: target.key, status: HarvestTxStatus.Success })
-              resolve()
-            },
-            onError: (error) => {
-              setStatus({
-                key: target.key,
-                status: HarvestTxStatus.Failed,
-                error: error?.message ?? 'Harvest failed',
-              })
-              reject(error)
-            },
-          })
-        })
-      } catch {
-        // Status already set in onError callback
-      }
+    try {
+      await runHarvestBatch()
+    } finally {
+      setHarvesting(false)
     }
-
-    setHarvesting(false)
-  }, [targets, harvestReward, setStatus, setHarvesting])
+  }, [targets, runHarvestBatch, setHarvesting])
 
   const retryFailed = useCallback(async () => {
+    if (targets.length === 0) return
     setHarvesting(true)
-
-    for (const target of targets) {
-      setStatus({ key: target.key, status: HarvestTxStatus.Pending })
-      try {
-        // eslint-disable-next-line no-await-in-loop
-        await new Promise<void>((resolve, reject) => {
-          harvestReward({
-            params: {
-              poolInfo: target.poolInfo,
-              position: target.position,
-            },
-            onSent: (txId) => {
-              setStatus({ key: target.key, status: HarvestTxStatus.Pending, hash: txId })
-            },
-            onConfirmed: () => {
-              setStatus({ key: target.key, status: HarvestTxStatus.Success })
-              resolve()
-            },
-            onError: (error) => {
-              setStatus({
-                key: target.key,
-                status: HarvestTxStatus.Failed,
-                error: error?.message ?? 'Harvest failed',
-              })
-              reject(error)
-            },
-          })
-        })
-      } catch {
-        // Status already set in onError callback
-      }
+    try {
+      await runHarvestBatch()
+    } finally {
+      setHarvesting(false)
     }
-
-    setHarvesting(false)
-  }, [targets, harvestReward, setStatus, setHarvesting])
+  }, [targets, runHarvestBatch, setHarvesting])
 
   return {
     harvestAll,
     retryFailed,
-    txCount: targets.length,
+    /** Logical “harvest all” action (SDK may still split into multiple signed txs). */
+    txCount: 1,
   }
 }
