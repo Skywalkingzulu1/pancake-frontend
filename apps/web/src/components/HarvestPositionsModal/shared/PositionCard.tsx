@@ -39,7 +39,7 @@ export function PositionCard({
   const showStatus = status && status !== HarvestTxStatus.Idle
 
   return (
-    <CardRow $isLast={isLast} flexDirection="column" gap="8px" py="8px" width="100%">
+    <CardRow $isLast={isLast} flexDirection="column" py="8px" width="100%">
       <FlexGap flexDirection="row" justifyContent="space-between" alignItems="flex-start" gap="8px" width="100%">
         <FlexGap gap="8px" alignItems="center" flex="1" minWidth="0">
           {showStatus ? <HarvestStatusIndicator status={status} /> : null}
