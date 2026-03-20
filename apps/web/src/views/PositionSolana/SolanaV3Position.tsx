@@ -1,4 +1,5 @@
-import { AutoColumn, Grid, useMatchBreakpoints } from '@pancakeswap/uikit'
+import { AutoColumn, Grid, useMatchBreakpoints, useModalV2 } from '@pancakeswap/uikit'
+import { HarvestEarningsModal, HarvestModalContext } from 'components/HarvestPositionsModal'
 import Page from 'components/Layout/Page'
 import styled from 'styled-components'
 import { useSolanaV3PositionIdRouteParams } from 'hooks/dynamicRoute/usePositionIdRoute'
@@ -24,33 +25,37 @@ export const SolanaV3Position = () => {
   const { poolId, mintId } = useSolanaV3PositionIdRouteParams()
   const position = useSolanaV3Position(mintId)
   const poolInfo = usePoolInfoByQuery()
+  const harvestModal = useModalV2()
 
   const { isMobile, isMd } = useMatchBreakpoints()
   const isSmallScreen = isMobile || isMd
   return (
-    <StyledPage>
-      <AutoColumn gap={['16px', null, null, '32px']}>
-        <BreadcrumbNav />
-        <PoolInfoCard />
-        <AutoColumn gap="lg">
-          {/* <PoolTvlWarning poolInfo={poolInfo} /> */}
-          <Grid gridGap="24px" gridTemplateColumns={['1fr', '1fr', '1fr', '2fr 1fr']}>
-            {position && poolInfo && poolId && (
-              <PositionChart poolId={poolId} position={position} poolInfo={poolInfo.rawPool} />
-            )}
-            {position && poolInfo && poolId && (
-              <PositionCard
-                position={position}
-                poolInfo={poolInfo}
-                style={{
-                  order: isSmallScreen ? -1 : 0,
-                }}
-              />
-            )}
-          </Grid>
+    <HarvestModalContext.Provider value={() => harvestModal.setIsOpen(true)}>
+      <StyledPage>
+        <AutoColumn gap={['16px', null, null, '32px']}>
+          <BreadcrumbNav />
+          <PoolInfoCard />
+          <AutoColumn gap="lg">
+            {/* <PoolTvlWarning poolInfo={poolInfo} /> */}
+            <Grid gridGap="24px" gridTemplateColumns={['1fr', '1fr', '1fr', '2fr 1fr']}>
+              {position && poolInfo && poolId && (
+                <PositionChart poolId={poolId} position={position} poolInfo={poolInfo.rawPool} />
+              )}
+              {position && poolInfo && poolId && (
+                <PositionCard
+                  position={position}
+                  poolInfo={poolInfo}
+                  style={{
+                    order: isSmallScreen ? -1 : 0,
+                  }}
+                />
+              )}
+            </Grid>
+          </AutoColumn>
+          <HistoryList poolId={poolId} chainId={poolInfo?.chainId} />
         </AutoColumn>
-        <HistoryList poolId={poolId} chainId={poolInfo?.chainId} />
-      </AutoColumn>
-    </StyledPage>
+      </StyledPage>
+      {harvestModal.isOpen && <HarvestEarningsModal isOpen={harvestModal.isOpen} onDismiss={harvestModal.onDismiss} />}
+    </HarvestModalContext.Provider>
   )
 }
