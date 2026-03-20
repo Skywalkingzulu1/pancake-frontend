@@ -1,6 +1,6 @@
 import { useDebouncedChangeHandler } from '@pancakeswap/hooks'
 import { useTranslation } from '@pancakeswap/localization'
-import { Currency, Percent, WNATIVE } from '@pancakeswap/sdk'
+import { Currency, CurrencyAmount, Percent, WNATIVE } from '@pancakeswap/sdk'
 import { Box, Button, Flex, FlexGap, PreTitle, RowBetween, Slider, Text, Toggle } from '@pancakeswap/uikit'
 import { INITIAL_ALLOWED_SLIPPAGE, useLiquidityUserSlippage } from '@pancakeswap/utils/user'
 import { LightGreyCard } from '@pancakeswap/widgets-internal'
@@ -267,25 +267,23 @@ const V2PositionRemoveInner = ({ position, poolInfo }: V2PositionRemoveProps) =>
     const amt = parsedAmounts[Field.CURRENCY_A]
     const pct = parsedAmounts[Field.LIQUIDITY_PERCENT]
     if (!amt || pct.equalTo('0')) return currency0Amount
-    if (innerLiquidityPercentage >= 100) return '0'
-    // total × (100 - live%) / 100
-    return amt
-      .multiply(new Percent(pct.denominator.toString(), pct.numerator.toString()))
-      .multiply(new Percent(100 - innerLiquidityPercentage, 100))
-      .toSignificant(6)
-  }, [parsedAmounts, currency0Amount, innerLiquidityPercentage])
+    // full = amt / pct; new balance = full - amt
+    const fullAmt = amt.multiply(new Percent(pct.denominator.toString(), pct.numerator.toString()))
+    const newQuotient = fullAmt.quotient - amt.quotient
+    if (newQuotient < 0n) return '0'
+    return CurrencyAmount.fromRawAmount(amt.currency, newQuotient).toSignificant(6)
+  }, [parsedAmounts, currency0Amount])
 
   const currency1NewAmount = useMemo(() => {
     const amt = parsedAmounts[Field.CURRENCY_B]
     const pct = parsedAmounts[Field.LIQUIDITY_PERCENT]
     if (!amt || pct.equalTo('0')) return currency1Amount
-    if (innerLiquidityPercentage >= 100) return '0'
-    // total × (100 - live%) / 100
-    return amt
-      .multiply(new Percent(pct.denominator.toString(), pct.numerator.toString()))
-      .multiply(new Percent(100 - innerLiquidityPercentage, 100))
-      .toSignificant(6)
-  }, [parsedAmounts, currency1Amount, innerLiquidityPercentage])
+    // full = amt / pct; new balance = full - amt
+    const fullAmt = amt.multiply(new Percent(pct.denominator.toString(), pct.numerator.toString()))
+    const newQuotient = fullAmt.quotient - amt.quotient
+    if (newQuotient < 0n) return '0'
+    return CurrencyAmount.fromRawAmount(amt.currency, newQuotient).toSignificant(6)
+  }, [parsedAmounts, currency1Amount])
 
   const totalPositionUsd = useMemo(() => {
     if (!fullAmountA || !fullAmountB || !currency0Usd || !currency1Usd) return '$0'
@@ -295,11 +293,13 @@ const V2PositionRemoveInner = ({ position, poolInfo }: V2PositionRemoveProps) =>
   }, [fullAmountA, fullAmountB, currency0Usd, currency1Usd])
 
   const removedTokensUsd = useMemo(() => {
-    if (!fullAmountA || !fullAmountB || !currency0Usd || !currency1Usd) return '0'
-    const usd0 = fullAmountA.multipliedBy(currency0Usd).multipliedBy(innerLiquidityPercentage / 100)
-    const usd1 = fullAmountB.multipliedBy(currency1Usd).multipliedBy(innerLiquidityPercentage / 100)
+    if (!currency0Usd || !currency1Usd) return '0'
+    const amt0 = parsedAmounts[Field.CURRENCY_A]
+    const amt1 = parsedAmounts[Field.CURRENCY_B]
+    const usd0 = amt0 ? BN(amt0.toExact()).multipliedBy(currency0Usd) : BN(0)
+    const usd1 = amt1 ? BN(amt1.toExact()).multipliedBy(currency1Usd) : BN(0)
     return usd0.plus(usd1).toFormat(2)
-  }, [fullAmountA, fullAmountB, currency0Usd, currency1Usd, innerLiquidityPercentage])
+  }, [parsedAmounts, currency0Usd, currency1Usd])
 
   const totalPositionNewUsd = useMemo(() => {
     if (totalPositionUsd === '$0' || removedTokensUsd === '0') return totalPositionUsd
