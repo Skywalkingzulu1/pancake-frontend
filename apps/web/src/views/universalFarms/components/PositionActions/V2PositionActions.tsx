@@ -1,5 +1,5 @@
 import { useTranslation } from '@pancakeswap/localization'
-import { AutoRow, useModal, useToast } from '@pancakeswap/uikit'
+import { AddIcon, IconButton, AutoRow, useModal, useToast, MinusIcon, Button } from '@pancakeswap/uikit'
 import { BIG_ZERO } from '@pancakeswap/utils/bigNumber'
 import { FarmWidget } from '@pancakeswap/widgets-internal'
 import BigNumber from 'bignumber.js'
@@ -26,7 +26,7 @@ import { getCurrencyAddress } from '@pancakeswap/swap-sdk-core'
 import { fetchAllUniversalFarmsMap } from '@pancakeswap/farms'
 import { useOpenHarvestModal } from 'components/HarvestPositionsModal'
 import { StopPropagation } from '../StopPropagation'
-import { DepositStakeAction, HarvestAction, ModifyStakeActions } from './StakeActions'
+import { DepositStakeAction, HarvestAction } from './StakeActions'
 
 type V2PositionActionsProps = {
   data: V2LPDetail | StableLPDetail
@@ -48,6 +48,42 @@ const StyledAutoRow = styled(AutoRow)`
     flex: 1;
   }
 `
+
+interface StakeActionsProps {
+  compact?: boolean
+  increaseDisabled?: boolean
+  decreaseDisabled?: boolean
+  showIncreaseBtn?: boolean
+  showDecreaseBtn?: boolean
+  onIncrease: () => void
+  onDecrease?: () => void
+}
+const StakeActions: React.FC<StakeActionsProps> = ({
+  compact = false,
+  increaseDisabled = false,
+  decreaseDisabled = false,
+  showIncreaseBtn = true,
+  showDecreaseBtn = true,
+  onIncrease,
+  onDecrease,
+}) => {
+  const { t } = useTranslation()
+  return (
+    <>
+      {showDecreaseBtn && (
+        <Button variant="primary60Outline" scale="md" disabled={decreaseDisabled} onClick={onDecrease}>
+          {compact ? <MinusIcon color="primary" width="24px" /> : t('Unstake')}
+        </Button>
+      )}
+      {showIncreaseBtn && (
+        <Button variant="primary60Outline" scale="md" disabled={increaseDisabled} onClick={onIncrease}>
+          {compact ? <AddIcon color="primary" width="24px" /> : t('Stake')}
+        </Button>
+      )}
+    </>
+  )
+}
+
 export const V2PositionActions: React.FC<V2PositionActionsProps> = memo(({ isStaked, ...props }) => {
   return (
     <StopPropagation>
@@ -251,7 +287,7 @@ const V2FarmingAction: React.FC<V2PositionActionsProps> = (props) => {
     }
   }, [chainId, onPresentWithdraw, switchNetworkIfNecessary])
 
-  return <ModifyStakeActions showIncreaseBtn={isFarmLive} onIncrease={handleIncrease} onDecrease={handleDecrease} />
+  return <StakeActions showIncreaseBtn={isFarmLive} onIncrease={handleIncrease} onDecrease={handleDecrease} />
 }
 
 const V2NativeAction: React.FC<V2PositionActionsProps> = (props) => {

@@ -626,13 +626,13 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = memo(
               {t('Full Page')}
             </Button>
           )}
-          {!isSolanaV3Position && !(isV2OrStablePosition && position?.isStaked) && pool?.protocol && (
+          {!isSolanaV3Position && pool?.protocol && (
             <Button variant="primary60" scale="md" onClick={() => openModal('Remove')} width="48px" p="0">
               <MinusIcon width="24px" color="primary60" />
             </Button>
           )}
           {/* Hide plus button for V2 and STABLE positions and Solana V3 positions */}
-          {!isV2OrStablePosition && !isSolanaV3Position && pool?.protocol && (
+          {!isSolanaV3Position && pool?.protocol && (
             <Button variant="primary60" scale="md" onClick={() => openModal('Add')} width="48px" p="0">
               <AddIcon width="24px" color="primary60" />
             </Button>

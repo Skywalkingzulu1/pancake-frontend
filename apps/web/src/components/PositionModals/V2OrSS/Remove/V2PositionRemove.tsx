@@ -348,18 +348,36 @@ const V2PositionRemoveInner = ({ position, poolInfo }: V2PositionRemoveProps) =>
             defaultValue={formattedAmounts[Field.CURRENCY_A]}
             onUserInput={onCurrencyAInput}
             currency={currency0}
+            onMax={() => onCurrencyAInput(parsedAmounts[Field.CURRENCY_A]?.toExact() ?? '')}
+            onPercentInput={(percent) => {
+              if (parsedAmounts[Field.CURRENCY_A]) {
+                onCurrencyAInput(parsedAmounts[Field.CURRENCY_A]?.multiply(new Percent(percent, 100)).toExact() ?? '')
+              }
+            }}
+            maxAmount={parsedAmounts[Field.CURRENCY_A]}
             id="remove-liquidity-tokena"
             disableCurrencySelect
-            showMaxButton={false}
+            title={<>&nbsp;</>}
+            showMaxButton
+            showUSDPrice
           />
           <Box mt="8px">
             <CurrencyInputPanelSimplify
               defaultValue={formattedAmounts[Field.CURRENCY_B]}
               onUserInput={onCurrencyBInput}
               currency={currency1}
+              onMax={() => onCurrencyBInput(parsedAmounts[Field.CURRENCY_B]?.toExact() ?? '')}
+              onPercentInput={(percent) => {
+                if (parsedAmounts[Field.CURRENCY_B]) {
+                  onCurrencyBInput(parsedAmounts[Field.CURRENCY_B]?.multiply(new Percent(percent, 100)).toExact() ?? '')
+                }
+              }}
+              maxAmount={parsedAmounts[Field.CURRENCY_B]}
               id="remove-liquidity-tokenb"
               disableCurrencySelect
-              showMaxButton={false}
+              title={<>&nbsp;</>}
+              showMaxButton
+              showUSDPrice
             />
           </Box>
         </Box>
