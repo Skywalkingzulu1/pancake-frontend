@@ -18,7 +18,7 @@ import {
 } from '@pancakeswap/uikit'
 import { LightGreyCard } from '@pancakeswap/widgets-internal'
 import CurrencyInputPanelSimplify from 'components/CurrencyInputPanelSimplify'
-import { StableLPDetail, V2LPDetail } from 'state/farmsV4/state/accountPositions/type'
+import { StableLPDetail } from 'state/farmsV4/state/accountPositions/type'
 import { PoolInfo } from 'state/farmsV4/state/type'
 import AddLiquidity, { LP2ChildrenProps } from 'views/AddLiquidity'
 import { LiquiditySlippageButton } from 'views/Swap/components/SlippageButton'
@@ -47,7 +47,7 @@ import { useCheckShouldSwitchNetwork } from 'views/universalFarms/hooks'
 import useNativeCurrency from 'hooks/useNativeCurrency'
 
 interface SSPositionAddProps {
-  position: StableLPDetail // Unused
+  position: StableLPDetail
   poolInfo: PoolInfo
 }
 export const SSPositionAdd = ({ poolInfo }: SSPositionAddProps) => {

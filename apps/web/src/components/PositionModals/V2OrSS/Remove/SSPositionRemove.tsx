@@ -5,6 +5,7 @@ import { Box, Button, FlexGap, PreTitle, RowBetween, Slider, Text } from '@panca
 import { INITIAL_ALLOWED_SLIPPAGE, useLiquidityUserSlippage } from '@pancakeswap/utils/user'
 import { LightGreyCard } from '@pancakeswap/widgets-internal'
 import { BigNumber as BN } from 'bignumber.js'
+import Dots from 'components/Loader/Dots'
 import { BalanceDifferenceDisplay } from 'components/PositionModals/shared/BalanceDifferenceDisplay'
 import useAccountActiveChain from 'hooks/useAccountActiveChain'
 import { ApprovalState, useApproveCallback } from 'hooks/useApproveCallback'
@@ -19,11 +20,12 @@ import { PoolInfo } from 'state/farmsV4/state/type'
 import { useTransactionAdder } from 'state/transactions/hooks'
 import { useGasPrice } from 'state/user/hooks'
 import { calculateGasMargin } from 'utils'
+import { parseLiquidityPercentForSlider } from 'components/PositionModals/utils/parseLiquidityPercentForSlider'
 import { logGTMClickRemoveLiquidityEvent } from 'utils/customGTMEventTracking'
 import { calculateSlippageAmount } from 'utils/exchange'
 import { isUserRejected, logError } from 'utils/sentry'
 import { transactionErrorToUserReadableMessage } from 'utils/transactionErrorToUserReadableMessage'
-import { useStableDerivedBurnInfo } from 'views/RemoveLiquidity/RemoveStableLiquidity/hooks/useStableDerivedBurnInfo'
+import { useStableDerivedBurnInfoByChain } from 'views/RemoveLiquidity/RemoveStableLiquidity/hooks/useStableDerivedBurnInfoByChain'
 import useStableConfig, { StableConfigContext, useStableConfigContext } from 'views/Swap/hooks/useStableConfig'
 import { LiquiditySlippageButton } from 'views/Swap/components/SlippageButton'
 import { useCheckShouldSwitchNetwork } from 'views/universalFarms/hooks'
@@ -69,7 +71,18 @@ const SSPositionRemoveInner = ({ position, poolInfo }: SSPositionRemoveProps) =>
   const needUnwrapped = currency0?.isNative || currency1?.isNative
 
   const { independentField, typedValue } = useRemoveLiquidityV2FormState()
-  const { pair, parsedAmounts, error } = useStableDerivedBurnInfo(currency0, currency1)
+  const stableDerivedBurnOptions = useMemo(() => {
+    if (!positionChainId || chainId === positionChainId) return undefined
+    return {
+      targetChainId: positionChainId,
+      chainSnapshot: {
+        pair: position.pair,
+        nativeBalance: position.nativeBalance,
+      },
+    }
+  }, [positionChainId, chainId, position.pair, position.nativeBalance])
+
+  const { pair, parsedAmounts, error } = useStableDerivedBurnInfoByChain(currency0, currency1, stableDerivedBurnOptions)
   const { onUserInput: _onUserInput } = useBurnActionHandlers()
 
   const { stableSwapConfig, stableSwapContract } = useStableConfigContext()
@@ -108,7 +121,7 @@ const SSPositionRemoveInner = ({ position, poolInfo }: SSPositionRemoveProps) =>
   )
 
   const [innerLiquidityPercentage, setInnerLiquidityPercentage] = useDebouncedChangeHandler(
-    Number.parseInt(formattedAmounts[Field.LIQUIDITY_PERCENT]),
+    parseLiquidityPercentForSlider(formattedAmounts[Field.LIQUIDITY_PERCENT]),
     liquidityPercentChangeCallback,
   )
 
@@ -384,10 +397,10 @@ const SSPositionRemoveInner = ({ position, poolInfo }: SSPositionRemoveProps) =>
         <Button
           mt="16px"
           width="100%"
-          disabled={approvalState === ApprovalState.PENDING || !isValid}
+          disabled={approvalState !== ApprovalState.NOT_APPROVED}
           onClick={approveCallback}
         >
-          {approvalState === ApprovalState.PENDING ? t('Enabling...') : t('Enable')}
+          {approvalState === ApprovalState.PENDING ? <Dots>{t('Enabling')}</Dots> : t('Enable.Approval')}
         </Button>
       ) : (
         <Button

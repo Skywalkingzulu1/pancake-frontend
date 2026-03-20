@@ -36,7 +36,7 @@ import { useCheckShouldSwitchNetwork } from 'views/universalFarms/hooks'
 import useNativeCurrency from 'hooks/useNativeCurrency'
 
 interface V2PositionAddProps {
-  position: V2LPDetail // Unused
+  position: V2LPDetail
   poolInfo: PoolInfo
 }
 export const V2PositionAdd = ({ poolInfo }: V2PositionAddProps) => {

@@ -49,7 +49,7 @@ export const InfinitySSPositionModalContent = ({
 
       <Box mt="16px">
         {tab === 'Add' ? (
-          <InfinitySSPositionAdd position={position} poolInfo={poolInfo} />
+          <InfinitySSPositionAdd poolInfo={poolInfo} />
         ) : tab === 'Remove' ? (
           <InfinitySSPositionRemove position={position} poolInfo={poolInfo} />
         ) : null}

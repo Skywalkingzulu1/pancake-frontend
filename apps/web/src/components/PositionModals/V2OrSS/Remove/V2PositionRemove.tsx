@@ -1,27 +1,36 @@
 import { useDebouncedChangeHandler } from '@pancakeswap/hooks'
 import { useTranslation } from '@pancakeswap/localization'
-import { Currency, CurrencyAmount, Percent, WNATIVE } from '@pancakeswap/sdk'
+import { Currency, CurrencyAmount, Percent, Token } from '@pancakeswap/sdk'
 import { Box, Button, Flex, FlexGap, PreTitle, RowBetween, Slider, Text, Toggle } from '@pancakeswap/uikit'
 import { INITIAL_ALLOWED_SLIPPAGE, useLiquidityUserSlippage } from '@pancakeswap/utils/user'
 import { LightGreyCard } from '@pancakeswap/widgets-internal'
 import { BigNumber as BN } from 'bignumber.js'
 import CurrencyInputPanelSimplify from 'components/CurrencyInputPanelSimplify'
 import { formattedCurrencyAmount } from 'components/FormattedCurrencyAmount/FormattedCurrencyAmount'
+import Dots from 'components/Loader/Dots'
 import { BalanceDifferenceDisplay } from 'components/PositionModals/shared/BalanceDifferenceDisplay'
+import { getV2StablePositionCurrencyOverrides } from 'components/PositionModals/shared/v2StablePositionCurrencyOverrides'
 import { V2_ROUTER_ADDRESS } from 'config/constants/exchange'
 import useAccountActiveChain from 'hooks/useAccountActiveChain'
 import { ApprovalState, useApproveCallback } from 'hooks/useApproveCallback'
 import { useCurrencyUsdPrice } from 'hooks/useCurrencyUsdPrice'
 import { useTransactionDeadline } from 'hooks/useTransactionDeadline'
+import tryParseAmount from '@pancakeswap/utils/tryParseAmount'
+import { useV2Pair } from 'hooks/usePairs'
+import useTotalSupply from 'hooks/useTotalSupply'
 import { useCallback, useMemo, useState } from 'react'
+import { useTokenBalancesWithLoadingIndicator } from 'state/wallet/hooks'
 import { Field } from 'state/burn/actions'
-import { useBurnActionHandlers, useDerivedBurnInfo } from 'state/burn/hooks'
+import { useBurnActionHandlers } from 'state/burn/hooks'
+import { useDerivedBurnInfoByChain } from 'state/burn/useDerivedBurnInfoByChain'
 import { createFormAtom, RemoveLiquidityV2AtomProvider, useRemoveLiquidityV2FormState } from 'state/burn/reducer'
 import { V2LPDetail } from 'state/farmsV4/state/accountPositions/type'
 import { PoolInfo } from 'state/farmsV4/state/type'
 import { useTransactionAdder } from 'state/transactions/hooks'
 import { useGasPrice } from 'state/user/hooks'
 import { calculateGasMargin } from 'utils'
+import { wrappedCurrency } from 'utils/wrappedCurrency'
+import { parseLiquidityPercentForSlider } from 'components/PositionModals/utils/parseLiquidityPercentForSlider'
 import { logGTMClickRemoveLiquidityEvent } from 'utils/customGTMEventTracking'
 import { calculateSlippageAmount, useRouterContract } from 'utils/exchange'
 import { isUserRejected, logError } from 'utils/sentry'
@@ -57,8 +66,105 @@ const V2PositionRemoveInner = ({ position, poolInfo }: V2PositionRemoveProps) =>
   const [tokenA, tokenB] = useMemo(() => [currency0?.wrapped, currency1?.wrapped], [currency0, currency1])
 
   const { independentField, typedValue } = useRemoveLiquidityV2FormState()
-  const { pair, parsedAmounts, error } = useDerivedBurnInfo(currency0, currency1)
+  const derivedBurnOptions = useMemo(() => {
+    if (!positionChainId || chainId === positionChainId) return undefined
+    return {
+      targetChainId: positionChainId,
+      chainSnapshot: {
+        pair: position.pair,
+        totalSupply: position.totalSupply,
+        userLiquidity: position.nativeBalance,
+      },
+    }
+  }, [positionChainId, chainId, position.pair, position.totalSupply, position.nativeBalance])
+
+  const { pair, parsedAmounts, error } = useDerivedBurnInfoByChain(currency0, currency1, derivedBurnOptions)
   const { onUserInput: _onUserInput } = useBurnActionHandlers()
+
+  const [, pairFromHook] = useV2Pair(currency0, currency1)
+  const useSnapshotForBurn = Boolean(positionChainId) && chainId !== positionChainId
+
+  const [relevantTokenBalances] = useTokenBalancesWithLoadingIndicator(
+    account ?? undefined,
+    useMemo(() => [pairFromHook?.liquidityToken], [pairFromHook?.liquidityToken]),
+  )
+  const userLiquidityFromBalance: CurrencyAmount<Token> | undefined = pairFromHook?.liquidityToken
+    ? relevantTokenBalances?.[`${pairFromHook.liquidityToken.chainId}-${pairFromHook.liquidityToken.address}`]
+    : undefined
+
+  const userLiquidityForExceedCheck = useMemo(
+    () => (useSnapshotForBurn ? position.nativeBalance : userLiquidityFromBalance),
+    [useSnapshotForBurn, position.nativeBalance, userLiquidityFromBalance],
+  )
+
+  const totalSupplyFromHook = useTotalSupply(pairFromHook?.liquidityToken)
+  const totalSupplyForExceedCheck = useMemo(
+    () => (useSnapshotForBurn ? position.totalSupply : totalSupplyFromHook),
+    [useSnapshotForBurn, position.totalSupply, totalSupplyFromHook],
+  )
+
+  const effectiveChainId = useSnapshotForBurn ? positionChainId! : chainId
+
+  const wrappedBurnTokenA = useMemo(() => wrappedCurrency(currency0, effectiveChainId), [currency0, effectiveChainId])
+  const wrappedBurnTokenB = useMemo(() => wrappedCurrency(currency1, effectiveChainId), [currency1, effectiveChainId])
+
+  const liquidityValueAForExceed = useMemo(() => {
+    if (
+      !pair ||
+      !totalSupplyForExceedCheck ||
+      !userLiquidityForExceedCheck ||
+      !wrappedBurnTokenA ||
+      totalSupplyForExceedCheck.quotient < userLiquidityForExceedCheck.quotient
+    )
+      return undefined
+    return CurrencyAmount.fromRawAmount(
+      wrappedBurnTokenA,
+      pair.getLiquidityValue(wrappedBurnTokenA, totalSupplyForExceedCheck, userLiquidityForExceedCheck, false).quotient,
+    )
+  }, [pair, totalSupplyForExceedCheck, userLiquidityForExceedCheck, wrappedBurnTokenA])
+
+  const liquidityValueBForExceed = useMemo(() => {
+    if (
+      !pair ||
+      !totalSupplyForExceedCheck ||
+      !userLiquidityForExceedCheck ||
+      !wrappedBurnTokenB ||
+      totalSupplyForExceedCheck.quotient < userLiquidityForExceedCheck.quotient
+    )
+      return undefined
+    return CurrencyAmount.fromRawAmount(
+      wrappedBurnTokenB,
+      pair.getLiquidityValue(wrappedBurnTokenB, totalSupplyForExceedCheck, userLiquidityForExceedCheck, false).quotient,
+    )
+  }, [pair, totalSupplyForExceedCheck, userLiquidityForExceedCheck, wrappedBurnTokenB])
+
+  const removeAmountExceedsLpBalance = useMemo(() => {
+    if (independentField === Field.LIQUIDITY_PERCENT) return false
+    if (independentField === Field.LIQUIDITY) {
+      if (!pair?.liquidityToken || !userLiquidityForExceedCheck) return false
+      const independentAmount = tryParseAmount(typedValue, pair.liquidityToken)
+      return Boolean(independentAmount?.greaterThan(userLiquidityForExceedCheck))
+    }
+    if (independentField === Field.CURRENCY_A || independentField === Field.CURRENCY_B) {
+      const token = independentField === Field.CURRENCY_A ? wrappedBurnTokenA : wrappedBurnTokenB
+      const liquidityValue = independentField === Field.CURRENCY_A ? liquidityValueAForExceed : liquidityValueBForExceed
+      if (!token || !liquidityValue) return false
+      const independentAmount = tryParseAmount(typedValue, token)
+      return Boolean(independentAmount?.greaterThan(liquidityValue))
+    }
+    return false
+  }, [
+    independentField,
+    typedValue,
+    pair,
+    userLiquidityForExceedCheck,
+    wrappedBurnTokenA,
+    wrappedBurnTokenB,
+    liquidityValueAForExceed,
+    liquidityValueBForExceed,
+  ])
+
+  const removeButtonError = removeAmountExceedsLpBalance ? t('Remove amount exceeds your LP balance') : error
 
   const [showDetailed, setShowDetailed] = useState(false)
   const [{ attemptingTxn, liquidityErrorMessage }, setLiquidityState] = useState<{
@@ -110,7 +216,7 @@ const V2PositionRemoveInner = ({ position, poolInfo }: V2PositionRemoveProps) =>
   )
 
   const [innerLiquidityPercentage, setInnerLiquidityPercentage] = useDebouncedChangeHandler(
-    Number.parseInt(formattedAmounts[Field.LIQUIDITY_PERCENT]),
+    parseLiquidityPercentForSlider(formattedAmounts[Field.LIQUIDITY_PERCENT]),
     liquidityPercentChangeCallback,
   )
 
@@ -232,58 +338,87 @@ const V2PositionRemoveInner = ({ position, poolInfo }: V2PositionRemoveProps) =>
   const { data: currency0Usd } = useCurrencyUsdPrice(currency0)
   const { data: currency1Usd } = useCurrencyUsdPrice(currency1)
 
-  // Full position amounts (at 100%)
-  const fullAmountA = useMemo(() => {
-    if (!parsedAmounts[Field.CURRENCY_A] || parsedAmounts[Field.LIQUIDITY_PERCENT].equalTo('0')) return undefined
+  const { override0: positionBalance0, override1: positionBalance1 } = useMemo(
+    () => getV2StablePositionCurrencyOverrides(position, currency0, currency1),
+    [position, currency0, currency1],
+  )
+
+  /** When burn math yields 0% (invalid / incomplete input), panel rows must still show position totals from account state. */
+  const canDerivePanelFromParsedRemoval = useMemo(() => {
     const pct = parsedAmounts[Field.LIQUIDITY_PERCENT]
-    const amt = parsedAmounts[Field.CURRENCY_A]
-    if (pct.equalTo('0')) return undefined
-    return BN(amt.toExact()).dividedBy(BN(pct.numerator.toString()).dividedBy(pct.denominator.toString()))
+    if (pct.equalTo('0')) return false
+    // Token amounts + non-zero % are enough; liquidity amount is derived with them from the same burn pass.
+    return Boolean(parsedAmounts[Field.CURRENCY_A] && parsedAmounts[Field.CURRENCY_B])
   }, [parsedAmounts])
+
+  // Full position amounts (at 100%) — for USD; fallback to position snapshot when removal is not derivable
+  const fullAmountA = useMemo(() => {
+    if (canDerivePanelFromParsedRemoval) {
+      const pct = parsedAmounts[Field.LIQUIDITY_PERCENT]
+      const amt = parsedAmounts[Field.CURRENCY_A]
+      if (!amt || pct.equalTo('0')) return undefined
+      return BN(amt.toExact()).dividedBy(BN(pct.numerator.toString()).dividedBy(pct.denominator.toString()))
+    }
+    if (positionBalance0) return BN(positionBalance0.toExact())
+    return undefined
+  }, [canDerivePanelFromParsedRemoval, parsedAmounts, positionBalance0])
 
   const fullAmountB = useMemo(() => {
-    if (!parsedAmounts[Field.CURRENCY_B] || parsedAmounts[Field.LIQUIDITY_PERCENT].equalTo('0')) return undefined
-    const pct = parsedAmounts[Field.LIQUIDITY_PERCENT]
-    const amt = parsedAmounts[Field.CURRENCY_B]
-    if (pct.equalTo('0')) return undefined
-    return BN(amt.toExact()).dividedBy(BN(pct.numerator.toString()).dividedBy(pct.denominator.toString()))
-  }, [parsedAmounts])
+    if (canDerivePanelFromParsedRemoval) {
+      const pct = parsedAmounts[Field.LIQUIDITY_PERCENT]
+      const amt = parsedAmounts[Field.CURRENCY_B]
+      if (!amt || pct.equalTo('0')) return undefined
+      return BN(amt.toExact()).dividedBy(BN(pct.numerator.toString()).dividedBy(pct.denominator.toString()))
+    }
+    if (positionBalance1) return BN(positionBalance1.toExact())
+    return undefined
+  }, [canDerivePanelFromParsedRemoval, parsedAmounts, positionBalance1])
 
   const currency0Amount = useMemo(() => {
-    const amt = parsedAmounts[Field.CURRENCY_A]
-    const pct = parsedAmounts[Field.LIQUIDITY_PERCENT]
-    if (!amt || pct.equalTo('0')) return '0'
-    return amt.multiply(new Percent(pct.denominator.toString(), pct.numerator.toString())).toSignificant(6)
-  }, [parsedAmounts])
+    if (canDerivePanelFromParsedRemoval) {
+      const amt = parsedAmounts[Field.CURRENCY_A]
+      const pct = parsedAmounts[Field.LIQUIDITY_PERCENT]
+      if (!amt || pct.equalTo('0')) return '0'
+      return amt.multiply(new Percent(pct.denominator.toString(), pct.numerator.toString())).toSignificant(6)
+    }
+    return positionBalance0?.toSignificant(6) ?? '0'
+  }, [canDerivePanelFromParsedRemoval, parsedAmounts, positionBalance0])
 
   const currency1Amount = useMemo(() => {
-    const amt = parsedAmounts[Field.CURRENCY_B]
-    const pct = parsedAmounts[Field.LIQUIDITY_PERCENT]
-    if (!amt || pct.equalTo('0')) return '0'
-    return amt.multiply(new Percent(pct.denominator.toString(), pct.numerator.toString())).toSignificant(6)
-  }, [parsedAmounts])
+    if (canDerivePanelFromParsedRemoval) {
+      const amt = parsedAmounts[Field.CURRENCY_B]
+      const pct = parsedAmounts[Field.LIQUIDITY_PERCENT]
+      if (!amt || pct.equalTo('0')) return '0'
+      return amt.multiply(new Percent(pct.denominator.toString(), pct.numerator.toString())).toSignificant(6)
+    }
+    return positionBalance1?.toSignificant(6) ?? '0'
+  }, [canDerivePanelFromParsedRemoval, parsedAmounts, positionBalance1])
 
   const currency0NewAmount = useMemo(() => {
-    const amt = parsedAmounts[Field.CURRENCY_A]
-    const pct = parsedAmounts[Field.LIQUIDITY_PERCENT]
-    if (!amt || pct.equalTo('0')) return currency0Amount
-    // full = amt / pct; new balance = full - amt
-    const fullAmt = amt.multiply(new Percent(pct.denominator.toString(), pct.numerator.toString()))
-    const newQuotient = fullAmt.quotient - amt.quotient
-    if (newQuotient < 0n) return '0'
-    return CurrencyAmount.fromRawAmount(amt.currency, newQuotient).toSignificant(6)
-  }, [parsedAmounts, currency0Amount])
+    if (canDerivePanelFromParsedRemoval) {
+      const amt = parsedAmounts[Field.CURRENCY_A]
+      const pct = parsedAmounts[Field.LIQUIDITY_PERCENT]
+      if (!amt || pct.equalTo('0')) return currency0Amount
+      const fullAmt = amt.multiply(new Percent(pct.denominator.toString(), pct.numerator.toString()))
+      const newQuotient = fullAmt.quotient - amt.quotient
+      if (newQuotient < 0n) return '0'
+      return CurrencyAmount.fromRawAmount(amt.currency, newQuotient).toSignificant(6)
+    }
+    return positionBalance0?.toSignificant(6) ?? '0'
+  }, [canDerivePanelFromParsedRemoval, parsedAmounts, positionBalance0, currency0Amount])
 
   const currency1NewAmount = useMemo(() => {
-    const amt = parsedAmounts[Field.CURRENCY_B]
-    const pct = parsedAmounts[Field.LIQUIDITY_PERCENT]
-    if (!amt || pct.equalTo('0')) return currency1Amount
-    // full = amt / pct; new balance = full - amt
-    const fullAmt = amt.multiply(new Percent(pct.denominator.toString(), pct.numerator.toString()))
-    const newQuotient = fullAmt.quotient - amt.quotient
-    if (newQuotient < 0n) return '0'
-    return CurrencyAmount.fromRawAmount(amt.currency, newQuotient).toSignificant(6)
-  }, [parsedAmounts, currency1Amount])
+    if (canDerivePanelFromParsedRemoval) {
+      const amt = parsedAmounts[Field.CURRENCY_B]
+      const pct = parsedAmounts[Field.LIQUIDITY_PERCENT]
+      if (!amt || pct.equalTo('0')) return currency1Amount
+      const fullAmt = amt.multiply(new Percent(pct.denominator.toString(), pct.numerator.toString()))
+      const newQuotient = fullAmt.quotient - amt.quotient
+      if (newQuotient < 0n) return '0'
+      return CurrencyAmount.fromRawAmount(amt.currency, newQuotient).toSignificant(6)
+    }
+    return positionBalance1?.toSignificant(6) ?? '0'
+  }, [canDerivePanelFromParsedRemoval, parsedAmounts, positionBalance1, currency1Amount])
 
   const totalPositionUsd = useMemo(() => {
     if (!fullAmountA || !fullAmountB || !currency0Usd || !currency1Usd) return '$0'
@@ -302,7 +437,7 @@ const V2PositionRemoveInner = ({ position, poolInfo }: V2PositionRemoveProps) =>
   }, [parsedAmounts, currency0Usd, currency1Usd])
 
   const totalPositionNewUsd = useMemo(() => {
-    if (totalPositionUsd === '$0' || removedTokensUsd === '0') return totalPositionUsd
+    if (totalPositionUsd === '$0' || removedTokensUsd === '0' || removedTokensUsd === '0.00') return totalPositionUsd
     const total = BN(totalPositionUsd.replace(/[$,]/g, ''))
     const removed_ = BN(removedTokensUsd.replace(/,/g, ''))
     const result = total.minus(removed_)
@@ -320,7 +455,7 @@ const V2PositionRemoveInner = ({ position, poolInfo }: V2PositionRemoveProps) =>
     return pair.token1Price.toSignificant(6)
   }, [pair])
 
-  const isValid = !error
+  const isValid = !removeButtonError
   const needsApproval = approvalState !== ApprovalState.APPROVED
 
   return (
@@ -338,7 +473,21 @@ const V2PositionRemoveInner = ({ position, poolInfo }: V2PositionRemoveProps) =>
           <Text color="textSubtle" small>
             {t('Detailed')}
           </Text>
-          <Toggle scale="sm" checked={showDetailed} onChange={() => setShowDetailed((prev) => !prev)} />
+          <Toggle
+            scale="sm"
+            checked={showDetailed}
+            onChange={() => {
+              setShowDetailed((prev) => {
+                if (prev) {
+                  // Leaving detailed mode: burn form may still be on token fields with invalid typed values.
+                  // Switch to % mode so slider / quick % buttons match useDerivedBurnInfo.
+                  const nextPct = innerLiquidityPercentage > 0 ? innerLiquidityPercentage : 50
+                  onLiquidityPercentInput(String(nextPct))
+                }
+                return !prev
+              })
+            }}
+          />
         </Flex>
       </Flex>
 
@@ -348,13 +497,14 @@ const V2PositionRemoveInner = ({ position, poolInfo }: V2PositionRemoveProps) =>
             defaultValue={formattedAmounts[Field.CURRENCY_A]}
             onUserInput={onCurrencyAInput}
             currency={currency0}
-            onMax={() => onCurrencyAInput(parsedAmounts[Field.CURRENCY_A]?.toExact() ?? '')}
+            overrideBalance={positionBalance0}
+            onMax={() => onCurrencyAInput(positionBalance0?.toExact() ?? '')}
             onPercentInput={(percent) => {
-              if (parsedAmounts[Field.CURRENCY_A]) {
-                onCurrencyAInput(parsedAmounts[Field.CURRENCY_A]?.multiply(new Percent(percent, 100)).toExact() ?? '')
+              if (positionBalance0) {
+                onCurrencyAInput(positionBalance0.multiply(new Percent(percent, 100)).toExact())
               }
             }}
-            maxAmount={parsedAmounts[Field.CURRENCY_A]}
+            maxAmount={positionBalance0}
             id="remove-liquidity-tokena"
             disableCurrencySelect
             title={<>&nbsp;</>}
@@ -366,13 +516,14 @@ const V2PositionRemoveInner = ({ position, poolInfo }: V2PositionRemoveProps) =>
               defaultValue={formattedAmounts[Field.CURRENCY_B]}
               onUserInput={onCurrencyBInput}
               currency={currency1}
-              onMax={() => onCurrencyBInput(parsedAmounts[Field.CURRENCY_B]?.toExact() ?? '')}
+              overrideBalance={positionBalance1}
+              onMax={() => onCurrencyBInput(positionBalance1?.toExact() ?? '')}
               onPercentInput={(percent) => {
-                if (parsedAmounts[Field.CURRENCY_B]) {
-                  onCurrencyBInput(parsedAmounts[Field.CURRENCY_B]?.multiply(new Percent(percent, 100)).toExact() ?? '')
+                if (positionBalance1) {
+                  onCurrencyBInput(positionBalance1.multiply(new Percent(percent, 100)).toExact())
                 }
               }}
-              maxAmount={parsedAmounts[Field.CURRENCY_B]}
+              maxAmount={positionBalance1}
               id="remove-liquidity-tokenb"
               disableCurrencySelect
               title={<>&nbsp;</>}
@@ -483,10 +634,11 @@ const V2PositionRemoveInner = ({ position, poolInfo }: V2PositionRemoveProps) =>
         <Button
           mt="16px"
           width="100%"
-          disabled={approvalState === ApprovalState.PENDING || !isValid}
+          // Same as views/RemoveLiquidity: only clickable when NOT_APPROVED (avoids approve while UNKNOWN).
+          disabled={approvalState !== ApprovalState.NOT_APPROVED}
           onClick={approveCallback}
         >
-          {approvalState === ApprovalState.PENDING ? t('Enabling...') : t('Enable')}
+          {approvalState === ApprovalState.PENDING ? <Dots>{t('Enabling')}</Dots> : t('Enable.Approval')}
         </Button>
       ) : (
         <Button
@@ -498,7 +650,7 @@ const V2PositionRemoveInner = ({ position, poolInfo }: V2PositionRemoveProps) =>
             logGTMClickRemoveLiquidityEvent()
           }}
         >
-          {error ?? t('Remove')}
+          {removeButtonError ?? t('Remove')}
         </Button>
       )}
     </Box>

@@ -142,6 +142,15 @@ export const V3PositionRemove = ({ position, poolInfo }: V3PositionRemoveProps) 
     return `$${result.isNegative() ? '0' : result.toFormat(2)}`
   }, [totalPositionUsd, removedTokensUsd])
 
+  const feesEarnedUsdFormatted = useMemo(() => {
+    if (!feeValue0?.greaterThan(0) && !feeValue1?.greaterThan(0)) return undefined
+    const usd0 =
+      feeValue0 && feeValue0.greaterThan(0) && currency0Usd ? BN(feeValue0.toExact()).multipliedBy(currency0Usd) : BN(0)
+    const usd1 =
+      feeValue1 && feeValue1.greaterThan(0) && currency1Usd ? BN(feeValue1.toExact()).multipliedBy(currency1Usd) : BN(0)
+    return `$${usd0.plus(usd1).toFormat(2)}`
+  }, [feeValue0, feeValue1, currency0Usd, currency1Usd])
+
   // Transaction
   const addTransaction = useTransactionAdder()
   const { sendTransactionAsync } = useSendTransaction()
@@ -307,6 +316,9 @@ export const V3PositionRemove = ({ position, poolInfo }: V3PositionRemoveProps) 
         totalPositionUsd={totalPositionUsd}
         totalPositionNewUsd={totalPositionNewUsd}
         removedAmountUsd={`$${removedTokensUsd}`}
+        feeValue0={feeValue0}
+        feeValue1={feeValue1}
+        feesEarnedUsd={feesEarnedUsdFormatted}
       />
 
       {isStakedInMCv3 ? (

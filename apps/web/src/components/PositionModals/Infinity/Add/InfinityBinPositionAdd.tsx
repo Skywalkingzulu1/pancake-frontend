@@ -480,6 +480,7 @@ export const InfinityBinPositionAdd = ({ position, poolInfo }: InfinityBinPositi
           defaultValue={inputValue0}
           currency={currency0}
           onUserInput={setInputValue0}
+          maxAmount={balance0}
           onMax={() => setInputValue0(balance0?.toExact() ?? '')}
           onPercentInput={handlePercent0Change}
           showUSDPrice
@@ -494,6 +495,7 @@ export const InfinityBinPositionAdd = ({ position, poolInfo }: InfinityBinPositi
           defaultValue={inputValue1}
           currency={currency1}
           onUserInput={setInputValue1}
+          maxAmount={balance1}
           onMax={() => setInputValue1(balance1?.toExact() ?? '')}
           onPercentInput={handlePercent1Change}
           showUSDPrice

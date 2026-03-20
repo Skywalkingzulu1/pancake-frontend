@@ -10,7 +10,6 @@ import { useIsTransactionUnsupported, useIsTransactionWarning } from 'hooks/Trad
 import { useCurrencyUsdPrice } from 'hooks/useCurrencyUsdPrice'
 import { useTotalPriceUSD } from 'hooks/useTotalPriceUSD'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { StableLPDetail } from 'state/farmsV4/state/accountPositions/type'
 import { PoolInfo } from 'state/farmsV4/state/type'
 import { useTransactionAdder } from 'state/transactions/hooks'
 import { useCurrencyBalancesWithChain } from 'state/wallet/hooks'
@@ -34,7 +33,6 @@ import { useAddLiquidityInfinityStablePool } from 'views/StableInfinity/hooks/us
 import { useCalcTokenAmount, useTotalSupply } from 'views/StableInfinity/hooks/useCalcTokenAmount'
 
 interface InfinitySSPositionAddProps {
-  position?: StableLPDetail
   poolInfo: PoolInfo
 }
 

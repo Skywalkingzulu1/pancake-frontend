@@ -315,6 +315,8 @@ export const InfinityCLPositionAdd = ({ position, poolInfo }: InfinityPositionAd
           defaultValue={inputAmountRaw}
           currency={currency0}
           onUserInput={onInputAmountChange}
+          maxAmount={inputBalance}
+          onMax={() => onInputAmountChange(inputBalance?.toExact() ?? '')}
           onPercentInput={onInputPercentChange}
           showUSDPrice
           showMaxButton
@@ -328,6 +330,8 @@ export const InfinityCLPositionAdd = ({ position, poolInfo }: InfinityPositionAd
           defaultValue={outputAmountRaw}
           currency={currency1}
           onUserInput={onOutputAmountChange}
+          maxAmount={outputBalance}
+          onMax={() => onOutputAmountChange(outputBalance?.toExact() ?? '')}
           onPercentInput={onOutputPercentChange}
           showUSDPrice
           showMaxButton

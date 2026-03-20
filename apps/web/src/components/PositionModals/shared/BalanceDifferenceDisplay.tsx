@@ -1,7 +1,8 @@
 import { useTranslation } from '@pancakeswap/localization'
-import { Currency } from '@pancakeswap/swap-sdk-core'
+import { Currency, CurrencyAmount } from '@pancakeswap/sdk'
 import { ArrowForwardIcon, FlexGap, PreTitle, RowBetween, Text } from '@pancakeswap/uikit'
 import { CurrencyLogo, LightGreyCard } from '@pancakeswap/widgets-internal'
+import FormattedCurrencyAmount from 'components/FormattedCurrencyAmount/FormattedCurrencyAmount'
 
 const MIN_COL_WIDTH = '80px'
 
@@ -15,6 +16,11 @@ interface BalanceDifferenceDisplayProps {
   totalPositionUsd: string
   totalPositionNewUsd: string
   removedAmountUsd: string
+  /** V3 remove: uncollected fees collected with liquidity removal (optional) */
+  feeValue0?: CurrencyAmount<Currency>
+  feeValue1?: CurrencyAmount<Currency>
+  /** Sum of fees in USD; only passed when there are fees to show */
+  feesEarnedUsd?: string
 }
 
 export function BalanceDifferenceDisplay({
@@ -27,8 +33,13 @@ export function BalanceDifferenceDisplay({
   totalPositionUsd,
   totalPositionNewUsd,
   removedAmountUsd,
+  feeValue0,
+  feeValue1,
+  feesEarnedUsd,
 }: BalanceDifferenceDisplayProps) {
   const { t } = useTranslation()
+
+  const showFeesEarned = Boolean(feeValue0?.greaterThan(0) || feeValue1?.greaterThan(0))
 
   return (
     <LightGreyCard mt="16px" padding="16px" borderRadius="24px" style={{ fontVariantNumeric: 'tabular-nums' }}>
@@ -99,6 +110,49 @@ export function BalanceDifferenceDisplay({
           {removedAmountUsd}
         </Text>
       </RowBetween>
+
+      {showFeesEarned ? (
+        <>
+          <PreTitle mt="8px">{t('Fees Earned')}</PreTitle>
+
+          {feeValue0?.greaterThan(0) ? (
+            <RowBetween mt="8px">
+              <FlexGap gap="8px">
+                <CurrencyLogo currency={feeValue0.currency} size="24px" />
+                <Text mt="2px" color="textSubtle" small>
+                  {feeValue0.currency.symbol ?? 'UNKNOWN'}
+                </Text>
+              </FlexGap>
+              <Text minWidth={MIN_COL_WIDTH} textAlign="right" small>
+                <FormattedCurrencyAmount currencyAmount={feeValue0} />
+              </Text>
+            </RowBetween>
+          ) : null}
+
+          {feeValue1?.greaterThan(0) ? (
+            <RowBetween mt="8px">
+              <FlexGap gap="8px">
+                <CurrencyLogo currency={feeValue1.currency} size="24px" />
+                <Text mt="2px" color="textSubtle" small>
+                  {feeValue1.currency.symbol ?? 'UNKNOWN'}
+                </Text>
+              </FlexGap>
+              <Text minWidth={MIN_COL_WIDTH} textAlign="right" small>
+                <FormattedCurrencyAmount currencyAmount={feeValue1} />
+              </Text>
+            </RowBetween>
+          ) : null}
+
+          <RowBetween mt="8px">
+            <Text color="textSubtle" small>
+              {t('Total fees earned value (USD)')}
+            </Text>
+            <Text minWidth={MIN_COL_WIDTH} textAlign="right" small>
+              {feesEarnedUsd ?? '$0.00'}
+            </Text>
+          </RowBetween>
+        </>
+      ) : null}
     </LightGreyCard>
   )
 }

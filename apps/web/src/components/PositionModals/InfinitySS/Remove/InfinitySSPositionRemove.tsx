@@ -834,8 +834,14 @@ export const InfinitySSPositionRemove = ({ poolInfo }: InfinitySSPositionRemoveP
               onUserInput={setCustomAmount0}
               currency={currency0}
               overrideBalance={currentParsedAmountA}
+              maxAmount={currentParsedAmountA}
               showMaxButton
               onMax={() => setCustomAmount0(currentParsedAmountA?.toExact() ?? '')}
+              onPercentInput={(percent) => {
+                if (currentParsedAmountA) {
+                  setCustomAmount0(currentParsedAmountA.multiply(new Percent(percent, 100)).toExact())
+                }
+              }}
               showUSDPrice
               disableCurrencySelect
             />
@@ -846,8 +852,14 @@ export const InfinitySSPositionRemove = ({ poolInfo }: InfinitySSPositionRemoveP
               onUserInput={setCustomAmount1}
               currency={currency1}
               overrideBalance={currentParsedAmountB}
+              maxAmount={currentParsedAmountB}
               showMaxButton
               onMax={() => setCustomAmount1(currentParsedAmountB?.toExact() ?? '')}
+              onPercentInput={(percent) => {
+                if (currentParsedAmountB) {
+                  setCustomAmount1(currentParsedAmountB.multiply(new Percent(percent, 100)).toExact())
+                }
+              }}
               showUSDPrice
               disableCurrencySelect
             />
