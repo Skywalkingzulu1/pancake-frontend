@@ -1,10 +1,9 @@
 import { useRouter } from 'next/router'
 import { allCasesNameToChainId } from '@pancakeswap/chains'
 import { useActiveChainIdRef } from 'hooks/useAccountActiveChain'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useSwitchNetworkV2 } from './useSwitchNetworkV2'
 
-let switchPromise: Promise<boolean> | null = null
 let resolvedChainId: number | null = null
 let previousInternalPath: string | null = null
 
@@ -17,6 +16,7 @@ export const useSyncPersistChain = () => {
   const activeChainIdRef = useActiveChainIdRef()
   const targetChainId = chain ? allCasesNameToChainId[chain] : null
   const shouldSync = !!targetChainId && !!persistChain && resolvedChainId !== targetChainId
+  const switchingRef = useRef(false)
 
   useEffect(() => {
     const handleRouteChangeComplete = () => {
@@ -28,27 +28,24 @@ export const useSyncPersistChain = () => {
     return () => router.events.off('routeChangeComplete', handleRouteChangeComplete)
   }, [router])
 
-  if (shouldSync) {
-    if (!switchPromise) {
-      switchPromise = switchNetwork(targetChainId).then((result) => {
-        switchPromise = null
-        const alreadyOnCorrectChain = activeChainIdRef.current === targetChainId
-        if (!result && !alreadyOnCorrectChain) {
-          setTimeout(() => {
-            if (previousInternalPath) {
-              router.replace(previousInternalPath)
-            } else {
-              router.replace('/')
-            }
-          }, 0)
-        } else {
-          resolvedChainId = targetChainId
-        }
-        return result
-      })
-    }
-    throw switchPromise
+  if (shouldSync && !switchingRef.current) {
+    switchingRef.current = true
+    switchNetwork(targetChainId).then((result) => {
+      const alreadyOnCorrectChain = activeChainIdRef.current === targetChainId
+      if (!result && !alreadyOnCorrectChain) {
+        setTimeout(() => {
+          if (previousInternalPath) {
+            router.replace(previousInternalPath)
+          } else {
+            router.replace('/')
+          }
+        }, 0)
+      } else {
+        resolvedChainId = targetChainId
+      }
+      switchingRef.current = false
+    })
   }
 
-  return null
+  return shouldSync
 }

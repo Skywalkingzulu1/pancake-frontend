@@ -6,6 +6,8 @@ import { atomWithStorage } from 'jotai/utils'
 import { ReactNode, Suspense, useCallback, useEffect, useRef } from 'react'
 import { WagmiProvider as PrivyWagmiProvider } from '@privy-io/wagmi'
 import { rpcUrlAtom } from '@pancakeswap/utils/user'
+import { Spinner } from '@pancakeswap/uikit'
+import { SpinnerPage } from 'components/SpinnerPage'
 import { W3WConfigProvider } from './W3WConfigContext'
 import { useSyncWagmiState } from './hook/useSyncWagmiState'
 import { WalletEnvProvider } from './hook/useWalletEnv'
@@ -118,15 +120,13 @@ export const WalletProvider = (props: WalletProviderProps) => {
     <PrivyWagmiProvider reconnectOnMount config={wagmiConfig}>
       <W3WConfigProvider value={isInBinance()}>
         <WalletEnvProvider>
-          <Suspense fallback={null}>
-            <ChainGate>
-              <Sync />
-              <SolanaProviders endpoint={endpoint}>
-                <SolanaWalletStateUpdater />
-                {children}
-              </SolanaProviders>
-            </ChainGate>
-          </Suspense>
+          <ChainGate>
+            <Sync />
+            <SolanaProviders endpoint={endpoint}>
+              <SolanaWalletStateUpdater />
+              {children}
+            </SolanaProviders>
+          </ChainGate>
         </WalletEnvProvider>
       </W3WConfigProvider>
     </PrivyWagmiProvider>
@@ -134,7 +134,12 @@ export const WalletProvider = (props: WalletProviderProps) => {
 }
 
 const ChainGate = ({ children }: { children: ReactNode }) => {
-  useSyncPersistChain()
+  const isSwitching = useSyncPersistChain()
+
+  if (isSwitching) {
+    return <SpinnerPage />
+  }
+
   return <>{children}</>
 }
 
