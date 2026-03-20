@@ -36,48 +36,50 @@ export function PositionCard({
   status,
   isLast,
 }: PositionCardProps) {
-  return (
-    <CardRow $isLast={isLast} flexDirection="row" justifyContent="space-between" alignItems="center" gap="8px" py="8px">
-      <FlexGap gap="8px" alignItems="flex-start" flex="1" minWidth="0">
-        {status && status !== HarvestTxStatus.Idle && <HarvestStatusIndicator status={status} />}
-        <DoubleCurrencyLogo
-          currency0={currency0}
-          currency1={currency1}
-          size={24}
-          innerMargin="-4px"
-          showChainLogoCurrency1
-        />
+  const showStatus = status && status !== HarvestTxStatus.Idle
 
-        <Text mt="1px" fontSize="14px" bold>
-          {currency0.symbol} / {currency1.symbol}
-          {tokenId ? (
-            <Text as="span" fontSize="14px" color="textSubtle">
-              {' '}
-              #{String(tokenId)}
+  return (
+    <CardRow $isLast={isLast} flexDirection="column" gap="8px" py="8px" width="100%">
+      <FlexGap flexDirection="row" justifyContent="space-between" alignItems="flex-start" gap="8px" width="100%">
+        <FlexGap gap="8px" alignItems="center" flex="1" minWidth="0">
+          {showStatus ? <HarvestStatusIndicator status={status} /> : null}
+          <DoubleCurrencyLogo
+            currency0={currency0}
+            currency1={currency1}
+            size={24}
+            innerMargin="-4px"
+            showChainLogoCurrency1
+          />
+          <FlexGap gap="4px" alignItems="center" flex="1" minWidth="0">
+            <Text fontSize="14px" bold ellipsis minWidth="0" title={`${currency0.symbol} / ${currency1.symbol}`}>
+              {`${currency0.symbol} / ${currency1.symbol}`}
             </Text>
-          ) : null}
-        </Text>
-      </FlexGap>
-      <FlexGap flexDirection="column" alignItems="flex-end" gap="1px" minWidth="0">
-        <Text fontSize="14px" bold style={{ flexShrink: 0 }}>
+            {tokenId ? (
+              <Text fontSize="14px" color="textSubtle" style={{ flexShrink: 0 }}>
+                #{String(tokenId)}
+              </Text>
+            ) : null}
+          </FlexGap>
+        </FlexGap>
+        <Text fontSize="14px" bold style={{ flexShrink: 0 }} textAlign="right">
           {formatFiatNumber(earningsUSD, undefined, { maximumSignificantDigits: 6 })}
         </Text>
-        {rewards.length > 0 && (
-          <FlexGap gap="4px">
-            <Text fontSize="12px">
-              {rewards.map((reward, idx) => (
-                <span key={reward.currency.symbol ?? idx}>
-                  {idx > 0 && ' + '}
-                  {formatNumber(reward.amount, { maximumSignificantDigits: 8 })}{' '}
-                  <Text as="span" fontSize="12px" color="textSubtle">
-                    {reward.currency.symbol}
-                  </Text>
-                </span>
-              ))}
-            </Text>
-          </FlexGap>
-        )}
       </FlexGap>
+      {rewards.length > 0 ? (
+        <FlexGap justifyContent="flex-end" flexWrap="wrap" gap="4px" width="100%">
+          <Text fontSize="12px" textAlign="right">
+            {rewards.map((reward, idx) => (
+              <span key={reward.currency.symbol ?? idx}>
+                {idx > 0 && ' + '}
+                {formatNumber(reward.amount, { maximumSignificantDigits: 8 })}{' '}
+                <Text as="span" fontSize="12px" color="textSubtle">
+                  {reward.currency.symbol}
+                </Text>
+              </span>
+            ))}
+          </Text>
+        </FlexGap>
+      ) : null}
     </CardRow>
   )
 }
