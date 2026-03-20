@@ -99,7 +99,13 @@ export function SolanaHarvestPanel({
           </VerticalList>
 
           {!hasStarted && (
-            <Button mt="12px" width="100%" variant="secondary" disabled={harvesting || noRewards} onClick={harvestAll}>
+            <Button
+              mt="12px"
+              width="100%"
+              variant="primary60Outline"
+              disabled={harvesting || noRewards}
+              onClick={harvestAll}
+            >
               {t('Harvest all')}
             </Button>
           )}
