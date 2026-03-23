@@ -2,7 +2,7 @@ import { useCallback } from 'react'
 import { useSetAtom } from 'jotai'
 import { useSolanaClmmHarvestAllRewards, type SolanaHarvestTarget } from 'hooks/solana/useSolanaClmmHarvestAllRewards'
 
-import { HarvestTxStatus, setHarvestStatusAtom, harvestingAtom } from '../state/atoms'
+import { HarvestTxStatus, setHarvestStatusAtom, solanaHarvestingAtom } from '../state/atoms'
 
 export type { SolanaHarvestTarget }
 
@@ -29,7 +29,7 @@ function applyBatchFailed(setStatus: (u: StatusUpdate) => void, rowKeys: string[
 export function useSolanaHarvestAll(targets: SolanaHarvestTarget[]) {
   const { executeHarvestAll } = useSolanaClmmHarvestAllRewards()
   const setStatus = useSetAtom(setHarvestStatusAtom)
-  const setHarvesting = useSetAtom(harvestingAtom)
+  const setHarvesting = useSetAtom(solanaHarvestingAtom)
 
   const runHarvestBatch = useCallback(async () => {
     const rowKeys = targets.map((t) => t.key)

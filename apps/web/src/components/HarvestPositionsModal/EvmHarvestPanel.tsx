@@ -11,7 +11,7 @@ import { useMemo } from 'react'
 import { useActiveChainId } from 'hooks/useActiveChainId'
 import type { InfinityCLPositionDetail, StableLPDetail, V2LPDetail } from 'state/farmsV4/state/accountPositions/type'
 import { LinkText } from 'components/Liquidity/LinkText'
-import { HarvestTxStatus, harvestTxMapAtom, harvestingAtom } from './state/atoms'
+import { HarvestTxStatus, harvestTxMapAtom, evmHarvestingAtom } from './state/atoms'
 import { useEvmHarvestAll, type V2HarvestTarget } from './hooks/useEvmHarvestAll'
 import type { V3HarvestPositionEnriched, InfinityHarvestPositionEnriched } from './hooks/useHarvestModalData'
 import { PositionCard } from './shared/PositionCard'
@@ -177,7 +177,7 @@ export function EvmHarvestPanel({
   const { t } = useTranslation()
   const { chainId } = useActiveChainId()
   const txMap = useAtomValue(harvestTxMapAtom)
-  const harvesting = useAtomValue(harvestingAtom)
+  const harvesting = useAtomValue(evmHarvestingAtom)
 
   const { harvestAll, retryFailed, txCount } = useEvmHarvestAll({ v3StakedTokenIds, v2Targets })
 

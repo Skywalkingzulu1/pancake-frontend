@@ -4,7 +4,7 @@ import { formatFiatNumber } from '@pancakeswap/utils/formatFiatNumber'
 import { LightGreyCard } from '@pancakeswap/widgets-internal'
 import { useAtomValue } from 'jotai'
 import { useMemo } from 'react'
-import { HarvestTxStatus, harvestTxMapAtom, harvestingAtom } from './state/atoms'
+import { HarvestTxStatus, harvestTxMapAtom, solanaHarvestingAtom } from './state/atoms'
 import { useSolanaHarvestAll, type SolanaHarvestTarget } from './hooks/useSolanaHarvestAll'
 import { PositionCard, type RewardInfo } from './shared/PositionCard'
 import { VerticalList } from './shared/styles'
@@ -33,7 +33,7 @@ export function SolanaHarvestPanel({
 }: SolanaHarvestPanelProps) {
   const { t } = useTranslation()
   const txMap = useAtomValue(harvestTxMapAtom)
-  const harvesting = useAtomValue(harvestingAtom)
+  const harvesting = useAtomValue(solanaHarvestingAtom)
 
   const { harvestAll, retryFailed } = useSolanaHarvestAll(harvestTargets)
 

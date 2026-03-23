@@ -17,7 +17,7 @@ import { RetryableError, retry } from 'state/multicall/retry'
 import { calculateGasMargin } from 'utils'
 import { publicClient as getPublicClient } from 'utils/viem'
 
-import { HarvestTxStatus, setHarvestStatusAtom, harvestingAtom, resetHarvestStatusAtom } from '../state/atoms'
+import { HarvestTxStatus, setHarvestStatusAtom, evmHarvestingAtom, resetHarvestStatusAtom } from '../state/atoms'
 
 interface BatchCall {
   to: Address
@@ -47,7 +47,7 @@ export function useEvmHarvestAll({ v3StakedTokenIds, v2Targets }: UseEvmHarvestA
   const { fetchWithCatchTxError } = useCatchTxError()
 
   const setStatus = useSetAtom(setHarvestStatusAtom)
-  const setHarvesting = useSetAtom(harvestingAtom)
+  const setHarvesting = useSetAtom(evmHarvestingAtom)
   const resetStatus = useSetAtom(resetHarvestStatusAtom)
 
   const { allRewards, totalUnclaimedRewards } = useUserAllFarmRewardsByChainIdFromAPI({

@@ -15,7 +15,11 @@ export interface HarvestTxState {
 
 export const harvestTxMapAtom = atom<Record<string, HarvestTxState>>({})
 
-export const harvestingAtom = atom(false)
+/** EVM batch harvest in progress (Solana panel must not read this). */
+export const evmHarvestingAtom = atom(false)
+
+/** Solana batch harvest in progress (EVM panel must not read this). */
+export const solanaHarvestingAtom = atom(false)
 
 export const setHarvestStatusAtom = atom(
   null,
