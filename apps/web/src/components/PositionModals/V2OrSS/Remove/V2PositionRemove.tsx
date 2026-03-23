@@ -343,6 +343,23 @@ const V2PositionRemoveInner = ({ position, poolInfo }: V2PositionRemoveProps) =>
     [position, currency0, currency1],
   )
 
+  /** Burn-derived caps (same as exceed check); min with deposit totals so Max / balance match validation. */
+  const panelMaxAmount0 = useMemo(() => {
+    const pos = positionBalance0
+    const liq = liquidityValueAForExceed
+    if (!liq) return pos
+    if (!pos) return CurrencyAmount.fromRawAmount(currency0, liq.quotient)
+    return pos.wrapped.greaterThan(liq) ? CurrencyAmount.fromRawAmount(currency0, liq.quotient) : pos
+  }, [positionBalance0, liquidityValueAForExceed, currency0])
+
+  const panelMaxAmount1 = useMemo(() => {
+    const pos = positionBalance1
+    const liq = liquidityValueBForExceed
+    if (!liq) return pos
+    if (!pos) return CurrencyAmount.fromRawAmount(currency1, liq.quotient)
+    return pos.wrapped.greaterThan(liq) ? CurrencyAmount.fromRawAmount(currency1, liq.quotient) : pos
+  }, [positionBalance1, liquidityValueBForExceed, currency1])
+
   /** When burn math yields 0% (invalid / incomplete input), panel rows must still show position totals from account state. */
   const canDerivePanelFromParsedRemoval = useMemo(() => {
     const pct = parsedAmounts[Field.LIQUIDITY_PERCENT]
@@ -497,38 +514,40 @@ const V2PositionRemoveInner = ({ position, poolInfo }: V2PositionRemoveProps) =>
             defaultValue={formattedAmounts[Field.CURRENCY_A]}
             onUserInput={onCurrencyAInput}
             currency={currency0}
-            overrideBalance={positionBalance0}
-            onMax={() => onCurrencyAInput(positionBalance0?.toExact() ?? '')}
+            overrideBalance={panelMaxAmount0}
+            onMax={() => onCurrencyAInput(panelMaxAmount0?.toExact() ?? '')}
             onPercentInput={(percent) => {
-              if (positionBalance0) {
-                onCurrencyAInput(positionBalance0.multiply(new Percent(percent, 100)).toExact())
+              if (panelMaxAmount0) {
+                onCurrencyAInput(panelMaxAmount0.multiply(new Percent(percent, 100)).toExact())
               }
             }}
-            maxAmount={positionBalance0}
+            maxAmount={panelMaxAmount0}
             id="remove-liquidity-tokena"
-            disableCurrencySelect
             title={<>&nbsp;</>}
+            disableCurrencySelect
             showMaxButton
             showUSDPrice
+            isUserInsufficientBalance={independentField === Field.CURRENCY_A && removeAmountExceedsLpBalance}
           />
           <Box mt="8px">
             <CurrencyInputPanelSimplify
               defaultValue={formattedAmounts[Field.CURRENCY_B]}
               onUserInput={onCurrencyBInput}
               currency={currency1}
-              overrideBalance={positionBalance1}
-              onMax={() => onCurrencyBInput(positionBalance1?.toExact() ?? '')}
+              overrideBalance={panelMaxAmount1}
+              onMax={() => onCurrencyBInput(panelMaxAmount1?.toExact() ?? '')}
               onPercentInput={(percent) => {
-                if (positionBalance1) {
-                  onCurrencyBInput(positionBalance1.multiply(new Percent(percent, 100)).toExact())
+                if (panelMaxAmount1) {
+                  onCurrencyBInput(panelMaxAmount1.multiply(new Percent(percent, 100)).toExact())
                 }
               }}
-              maxAmount={positionBalance1}
+              maxAmount={panelMaxAmount1}
               id="remove-liquidity-tokenb"
-              disableCurrencySelect
               title={<>&nbsp;</>}
+              disableCurrencySelect
               showMaxButton
               showUSDPrice
+              isUserInsufficientBalance={independentField === Field.CURRENCY_B && removeAmountExceedsLpBalance}
             />
           </Box>
         </Box>
@@ -630,7 +649,7 @@ const V2PositionRemoveInner = ({ position, poolInfo }: V2PositionRemoveProps) =>
         >
           {t('Switch Network')}
         </Button>
-      ) : needsApproval ? (
+      ) : needsApproval && isValid ? (
         <Button
           mt="16px"
           width="100%"
