@@ -1,5 +1,6 @@
 import { INFI_FARMING_DISTRIBUTOR_ADDRESSES, encodeClaimCalldata } from '@pancakeswap/infinity-sdk'
 import { MasterChefV3 } from '@pancakeswap/v3-sdk'
+import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useMemo } from 'react'
 import { Address, Hex, createWalletClient, custom, encodeFunctionData, hexToBigInt } from 'viem'
 import { eip5792Actions } from 'viem/experimental'
@@ -18,6 +19,7 @@ import { calculateGasMargin } from 'utils'
 import { publicClient as getPublicClient } from 'utils/viem'
 
 import { HarvestTxStatus, setHarvestStatusAtom, evmHarvestingAtom, resetHarvestStatusAtom } from '../state/atoms'
+import { invalidateHarvestRewardQueries } from '../utils/invalidateHarvestRewardQueries'
 
 interface BatchCall {
   to: Address
@@ -37,6 +39,7 @@ interface UseEvmHarvestAllParams {
 }
 
 export function useEvmHarvestAll({ v3StakedTokenIds, v2Targets }: UseEvmHarvestAllParams) {
+  const queryClient = useQueryClient()
   const { chainId } = useActiveChainId()
   const { address: account, connector } = useAccount()
   const { data: walletClient } = useWalletClient({ chainId })
@@ -108,6 +111,10 @@ export function useEvmHarvestAll({ v3StakedTokenIds, v2Targets }: UseEvmHarvestA
       value: hexToBigInt(value),
     }
   }, [account, masterChefV3Address, hasV3Rewards, v3StakedTokenIds])
+
+  const onHarvestSuccess = useCallback(async () => {
+    await invalidateHarvestRewardQueries(queryClient)
+  }, [queryClient])
 
   const buildV2Calldatas = useCallback((): BatchCall[] => {
     return v2Targets.map((target) => ({
@@ -193,6 +200,7 @@ export function useEvmHarvestAll({ v3StakedTokenIds, v2Targets }: UseEvmHarvestA
         if (hash) {
           setLatestTxReceipt({ blockHash: hash, status: 'success' })
         }
+        await onHarvestSuccess()
       }
     } catch (error) {
       keys.forEach((key) =>
@@ -210,6 +218,7 @@ export function useEvmHarvestAll({ v3StakedTokenIds, v2Targets }: UseEvmHarvestA
     v2Targets,
     setStatus,
     setLatestTxReceipt,
+    onHarvestSuccess,
   ])
 
   const sendTx = useCallback(
@@ -233,6 +242,8 @@ export function useEvmHarvestAll({ v3StakedTokenIds, v2Targets }: UseEvmHarvestA
   const harvestSequential = useCallback(async () => {
     if (!account || !chainId) return
 
+    let anySuccess = false
+
     if (hasInfinityRewards) {
       const key = `infinity-${chainId}`
       setStatus({ key, status: HarvestTxStatus.Pending })
@@ -243,6 +254,7 @@ export function useEvmHarvestAll({ v3StakedTokenIds, v2Targets }: UseEvmHarvestA
           if (receipt?.status) {
             setStatus({ key, status: HarvestTxStatus.Success, hash: receipt.transactionHash })
             setLatestTxReceipt({ blockHash: receipt.blockHash, status: receipt.status })
+            anySuccess = true
           } else {
             setStatus({ key, status: HarvestTxStatus.Failed })
           }
@@ -262,6 +274,7 @@ export function useEvmHarvestAll({ v3StakedTokenIds, v2Targets }: UseEvmHarvestA
           if (receipt?.status) {
             setStatus({ key, status: HarvestTxStatus.Success, hash: receipt.transactionHash })
             setLatestTxReceipt({ blockHash: receipt.blockHash, status: receipt.status })
+            anySuccess = true
           } else {
             setStatus({ key, status: HarvestTxStatus.Failed })
           }
@@ -282,12 +295,17 @@ export function useEvmHarvestAll({ v3StakedTokenIds, v2Targets }: UseEvmHarvestA
         if (receipt?.status) {
           setStatus({ key: target.key, status: HarvestTxStatus.Success, hash: receipt.transactionHash })
           setLatestTxReceipt({ blockHash: receipt.blockHash, status: receipt.status })
+          anySuccess = true
         } else {
           setStatus({ key: target.key, status: HarvestTxStatus.Failed })
         }
       } catch (error) {
         setStatus({ key: target.key, status: HarvestTxStatus.Failed, error: (error as Error)?.message })
       }
+    }
+
+    if (anySuccess) {
+      await onHarvestSuccess()
     }
   }, [
     account,
@@ -302,6 +320,7 @@ export function useEvmHarvestAll({ v3StakedTokenIds, v2Targets }: UseEvmHarvestA
     sendTx,
     setStatus,
     setLatestTxReceipt,
+    onHarvestSuccess,
   ])
 
   const harvestAll = useCallback(async () => {
@@ -324,6 +343,8 @@ export function useEvmHarvestAll({ v3StakedTokenIds, v2Targets }: UseEvmHarvestA
     setHarvesting(true)
 
     try {
+      let anySuccess = false
+
       if (hasInfinityRewards) {
         const key = `infinity-${chainId}`
         setStatus({ key, status: HarvestTxStatus.Pending })
@@ -333,6 +354,8 @@ export function useEvmHarvestAll({ v3StakedTokenIds, v2Targets }: UseEvmHarvestA
             const receipt = await sendTx(call)
             if (receipt?.status) {
               setStatus({ key, status: HarvestTxStatus.Success, hash: receipt.transactionHash })
+              setLatestTxReceipt({ blockHash: receipt.blockHash, status: receipt.status })
+              anySuccess = true
             } else {
               setStatus({ key, status: HarvestTxStatus.Failed })
             }
@@ -351,6 +374,8 @@ export function useEvmHarvestAll({ v3StakedTokenIds, v2Targets }: UseEvmHarvestA
             const receipt = await sendTx(call)
             if (receipt?.status) {
               setStatus({ key, status: HarvestTxStatus.Success, hash: receipt.transactionHash })
+              setLatestTxReceipt({ blockHash: receipt.blockHash, status: receipt.status })
+              anySuccess = true
             } else {
               setStatus({ key, status: HarvestTxStatus.Failed })
             }
@@ -371,12 +396,17 @@ export function useEvmHarvestAll({ v3StakedTokenIds, v2Targets }: UseEvmHarvestA
           if (receipt?.status) {
             setStatus({ key: target.key, status: HarvestTxStatus.Success, hash: receipt.transactionHash })
             setLatestTxReceipt({ blockHash: receipt.blockHash, status: receipt.status })
+            anySuccess = true
           } else {
             setStatus({ key: target.key, status: HarvestTxStatus.Failed })
           }
         } catch (error) {
           setStatus({ key: target.key, status: HarvestTxStatus.Failed, error: (error as Error)?.message })
         }
+      }
+
+      if (anySuccess) {
+        await onHarvestSuccess()
       }
     } finally {
       setHarvesting(false)
@@ -395,6 +425,7 @@ export function useEvmHarvestAll({ v3StakedTokenIds, v2Targets }: UseEvmHarvestA
     setStatus,
     setHarvesting,
     setLatestTxReceipt,
+    onHarvestSuccess,
   ])
 
   return {
