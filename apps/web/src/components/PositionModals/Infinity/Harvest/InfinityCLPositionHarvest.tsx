@@ -1,7 +1,8 @@
 import { getPoolId, type PoolKey } from '@pancakeswap/infinity-sdk'
 import { useTranslation } from '@pancakeswap/localization'
-import { Box, Button } from '@pancakeswap/uikit'
+import { Box, Button, Text } from '@pancakeswap/uikit'
 import { zeroAddress } from 'viem'
+import { useOpenHarvestModal } from 'components/HarvestPositionsModal'
 import { useFeesEarnedUSD } from 'hooks/infinity/useFeesEarned'
 import useAccountActiveChain from 'hooks/useAccountActiveChain'
 import { useMemo } from 'react'
@@ -27,6 +28,7 @@ export const InfinityCLPositionHarvest = ({ position, poolInfo }: InfinityCLPosi
   const { chainId: activeChainId } = useAccountActiveChain()
   const { switchNetworkIfNecessary, isLoading: isSwitchNetworkLoading } = useCheckShouldSwitchNetwork()
   const [, setLatestTxReceipt] = useLatestTxReceipt()
+  const openHarvestModal = useOpenHarvestModal()
 
   const chainId = position.chainId ?? poolInfo.chainId
   const needsSwitchNetwork = activeChainId !== chainId
@@ -36,7 +38,7 @@ export const InfinityCLPositionHarvest = ({ position, poolInfo }: InfinityCLPosi
 
   const poolId = useMemo(() => (poolKey ? getPoolId(poolKey) : undefined), [poolKey])
 
-  const { feeAmount0, feeAmount1, fiatValue0, fiatValue1, totalFiatValue } = useFeesEarnedUSD({
+  const { feeAmount0, feeAmount1, fiatValue0, fiatValue1 } = useFeesEarnedUSD({
     currency0,
     currency1,
     tokenId,
@@ -68,19 +70,12 @@ export const InfinityCLPositionHarvest = ({ position, poolInfo }: InfinityCLPosi
 
   const collectDisabled = collectAttemptingTx || !(feeAmount0?.greaterThan(0) || feeAmount1?.greaterThan(0))
 
-  const {
-    rewardsCurrencyAmount,
-    totalRewardsAmount,
-    totalRewardsUSD,
-    hasUnclaimedRewards,
-    onHarvest,
-    attemptingTx: harvestAttemptingTx,
-  } = useFarmInfinityPositionActions({
-    chainId,
-    poolId,
-    position,
-    onDone: (receipt) => setLatestTxReceipt(receipt ?? undefined),
-  })
+  const { rewardsCurrencyAmount, totalRewardsAmount, totalRewardsUSD, hasUnclaimedRewards } =
+    useFarmInfinityPositionActions({
+      chainId,
+      poolId,
+      position,
+    })
 
   const showFarmRewards = hasUnclaimedRewards && totalRewardsAmount.isGreaterThan(0)
 
@@ -100,19 +95,26 @@ export const InfinityCLPositionHarvest = ({ position, poolInfo }: InfinityCLPosi
         hideButton={needsSwitchNetwork}
       />
 
-      {showFarmRewards ? (
-        <Box mt="16px">
+      <Box mt="16px">
+        <Text color="textSubtle" fontSize="14px" mb="16px" lineHeight="1.5">
+          {t('Open Harvest for farming rewards from your positions.')}
+        </Text>
+        {showFarmRewards ? (
           <FarmingRewardsDisplay
             rewardToken={bscTokens.cake}
             rewardsAmount={rewardsCurrencyAmount?.toSignificant(6) ?? totalRewardsAmount.toFixed(6)}
             rewardsUSD={totalRewardsUSD}
-            onHarvest={onHarvest}
-            harvesting={harvestAttemptingTx}
-            disabled={harvestAttemptingTx || !hasUnclaimedRewards}
+            onHarvest={() => openHarvestModal?.()}
+            harvesting={false}
+            disabled={!openHarvestModal}
             hideButton={needsSwitchNetwork}
           />
-        </Box>
-      ) : null}
+        ) : needsSwitchNetwork ? null : (
+          <Button width="100%" onClick={() => openHarvestModal?.()} disabled={!openHarvestModal}>
+            {t('Harvest')}
+          </Button>
+        )}
+      </Box>
 
       <MerklRewardsDisplay
         poolAddress={poolId}
