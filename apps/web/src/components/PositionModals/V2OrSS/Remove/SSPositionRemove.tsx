@@ -1,13 +1,14 @@
 import { useDebouncedChangeHandler } from '@pancakeswap/hooks'
 import { useTranslation } from '@pancakeswap/localization'
-import { Currency, Percent } from '@pancakeswap/sdk'
-import { Box, Button, FlexGap, PreTitle, RowBetween, Slider, Text } from '@pancakeswap/uikit'
+import { Currency, Percent, WNATIVE } from '@pancakeswap/sdk'
+import { Box, Button, Flex, FlexGap, PreTitle, RowBetween, Slider, Text, Toggle } from '@pancakeswap/uikit'
 import { INITIAL_ALLOWED_SLIPPAGE, useLiquidityUserSlippage } from '@pancakeswap/utils/user'
 import { LightGreyCard } from '@pancakeswap/widgets-internal'
 import { BigNumber as BN } from 'bignumber.js'
 import Dots from 'components/Loader/Dots'
 import { BalanceDifferenceDisplay } from 'components/PositionModals/shared/BalanceDifferenceDisplay'
 import useAccountActiveChain from 'hooks/useAccountActiveChain'
+import useNativeCurrency from 'hooks/useNativeCurrency'
 import { ApprovalState, useApproveCallback } from 'hooks/useApproveCallback'
 import { useStableSwapNativeHelperContract } from 'hooks/useContract'
 import { useCurrencyUsdPrice } from 'hooks/useCurrencyUsdPrice'
@@ -63,8 +64,40 @@ const SSPositionRemoveInner = ({ position, poolInfo }: SSPositionRemoveProps) =>
   const positionChainId = poolInfo.chainId
   const gasPrice = useGasPrice()
 
-  const currency0 = poolInfo.token0 as Currency
-  const currency1 = poolInfo.token1 as Currency
+  const useSnapshotForBurn = Boolean(positionChainId) && chainId !== positionChainId
+  const effectiveChainId = useSnapshotForBurn ? positionChainId! : chainId
+
+  const poolToken0 = poolInfo.token0 as Currency
+  const poolToken1 = poolInfo.token1 as Currency
+
+  const native = useNativeCurrency(effectiveChainId ?? undefined)
+  const [receiveWNATIVE, setReceiveWNATIVE] = useState(false)
+
+  const currency0 = useMemo((): Currency => {
+    if (!effectiveChainId) return poolToken0
+    const wn = WNATIVE[effectiveChainId]
+    if (!wn) return poolToken0
+    if (wn.equals(poolToken0.wrapped)) return receiveWNATIVE ? wn : native
+    return poolToken0
+  }, [poolToken0, effectiveChainId, receiveWNATIVE, native])
+
+  const currency1 = useMemo((): Currency => {
+    if (!effectiveChainId) return poolToken1
+    const wn = WNATIVE[effectiveChainId]
+    if (!wn) return poolToken1
+    if (wn.equals(poolToken1.wrapped)) return receiveWNATIVE ? wn : native
+    return poolToken1
+  }, [poolToken1, effectiveChainId, receiveWNATIVE, native])
+
+  const showCollectAsWNative = Boolean(
+    chainId &&
+      effectiveChainId &&
+      ((poolToken0 && WNATIVE[effectiveChainId]?.equals(poolToken0.wrapped)) ||
+        (poolToken1 && WNATIVE[effectiveChainId]?.equals(poolToken1.wrapped)) ||
+        poolToken0?.isNative ||
+        poolToken1?.isNative),
+  )
+
   const [tokenA, tokenB] = useMemo(() => [currency0?.wrapped, currency1?.wrapped], [currency0, currency1])
 
   const nativeHelperContract = useStableSwapNativeHelperContract()
@@ -317,6 +350,20 @@ const SSPositionRemoveInner = ({ position, poolInfo }: SSPositionRemoveProps) =>
         </Text>
         <LiquiditySlippageButton />
       </RowBetween>
+
+      {showCollectAsWNative && (
+        <Flex justifyContent="space-between" alignItems="center" mt="16px">
+          <Text color="textSubtle" small>
+            {t('Collect as %symbol%', { symbol: native.wrapped.symbol })}
+          </Text>
+          <Toggle
+            id="receive-as-wnative-ss"
+            scale="sm"
+            checked={receiveWNATIVE}
+            onChange={() => setReceiveWNATIVE((prev) => !prev)}
+          />
+        </Flex>
+      )}
 
       <PreTitle mt="16px">{t('Amount of liquidity to remove')}</PreTitle>
 
