@@ -4,14 +4,14 @@ import { useTranslation } from '@pancakeswap/localization'
 import { getTokenByAddress, CAKE } from '@pancakeswap/tokens'
 import { Box, Button, FlexGap, Message, MessageText, PreTitle, Text } from '@pancakeswap/uikit'
 import { formatFiatNumber } from '@pancakeswap/utils/formatFiatNumber'
-import { LightGreyCard, Tips } from '@pancakeswap/widgets-internal'
+import { Tips } from '@pancakeswap/widgets-internal'
 import { useCurrencyByChainId } from 'hooks/Tokens'
 import { useAtomValue } from 'jotai'
 import { useMemo } from 'react'
 import { useActiveChainId } from 'hooks/useActiveChainId'
 import type { InfinityCLPositionDetail, StableLPDetail, V2LPDetail } from 'state/farmsV4/state/accountPositions/type'
 import { LinkText } from 'components/Liquidity/LinkText'
-import { HarvestTxStatus, harvestTxMapAtom, evmHarvestingAtom } from './state/atoms'
+import { HarvestTxStatus, evmTxMapAtom, evmHarvestingAtom } from './state/atoms'
 import { useEvmHarvestAll, type V2HarvestTarget } from './hooks/useEvmHarvestAll'
 import type { V3HarvestPositionEnriched, InfinityHarvestPositionEnriched } from './hooks/useHarvestModalData'
 import { PositionCard } from './shared/PositionCard'
@@ -176,7 +176,7 @@ export function EvmHarvestPanel({
 }: EvmHarvestPanelProps) {
   const { t } = useTranslation()
   const { chainId } = useActiveChainId()
-  const txMap = useAtomValue(harvestTxMapAtom)
+  const txMap = useAtomValue(evmTxMapAtom)
   const harvesting = useAtomValue(evmHarvestingAtom)
 
   const { harvestAll, retryFailed, txCount } = useEvmHarvestAll({ v3StakedTokenIds, v2Targets })
@@ -207,7 +207,7 @@ export function EvmHarvestPanel({
   const noRewards = allRows.length === 0
 
   return (
-    <LightGreyCard padding="16px" borderRadius="24px" style={{ fontVariantNumeric: 'tabular-nums' }}>
+    <div style={{ fontVariantNumeric: 'tabular-nums' }}>
       <FlexGap justifyContent="space-between" alignItems="center" mb="12px">
         <PreTitle color="secondary">
           {t('EVM POSITIONS')}
@@ -269,7 +269,6 @@ export function EvmHarvestPanel({
             })}
           </VerticalList>
 
-          {/* TODO: This can be hidden if EIP-5792 is supported */}
           {!hasStarted && txCount > 1 && (
             <Box mt="8px">
               <Tips
@@ -342,6 +341,6 @@ export function EvmHarvestPanel({
           </MessageText>
         </Message>
       )}
-    </LightGreyCard>
+    </div>
   )
 }

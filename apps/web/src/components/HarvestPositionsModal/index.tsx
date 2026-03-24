@@ -1,8 +1,17 @@
 import { useTranslation } from '@pancakeswap/localization'
-import { CircleLoader, Dots, FlexGap, ModalV2, ModalV2Props, MotionModal, Text } from '@pancakeswap/uikit'
-import { LightGreyCard } from '@pancakeswap/widgets-internal'
+import {
+  ButtonMenu,
+  ButtonMenuItem,
+  CircleLoader,
+  Dots,
+  FlexGap,
+  ModalV2,
+  ModalV2Props,
+  MotionModal,
+  Text,
+} from '@pancakeswap/uikit'
 import { useSetAtom } from 'jotai'
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import { useWallet } from '@solana/wallet-adapter-react'
 import { useSwitchNetwork } from 'hooks/useSwitchNetwork'
 import { resetHarvestStatusAtom } from './state/atoms'
@@ -14,6 +23,8 @@ export { useHarvestModalData } from './hooks/useHarvestModalData'
 export { TotalEarningsBanner } from './TotalEarningsBanner'
 export { HarvestModalContext, useOpenHarvestModal } from './HarvestModalContext'
 
+type HarvestTab = 'evm' | 'solana'
+
 interface HarvestEarningsModalProps extends Pick<ModalV2Props, 'isOpen' | 'onDismiss'> {}
 
 export function HarvestEarningsModal({ isOpen, onDismiss }: HarvestEarningsModalProps) {
@@ -23,6 +34,7 @@ export function HarvestEarningsModal({ isOpen, onDismiss }: HarvestEarningsModal
   const { switchNetwork } = useSwitchNetwork()
 
   const hasSolanaWallet = Boolean(solanaPublicKey)
+  const [activeTab, setActiveTab] = useState<HarvestTab>('evm')
 
   const {
     v3HarvestPositions,
@@ -53,6 +65,15 @@ export function HarvestEarningsModal({ isOpen, onDismiss }: HarvestEarningsModal
     [resetStatus, switchNetwork],
   )
 
+  const handleTabChange = useCallback(
+    (index: number) => {
+      const tab: HarvestTab = index === 0 ? 'evm' : 'solana'
+      if (tab === 'solana' && !hasSolanaWallet) return
+      setActiveTab(tab)
+    },
+    [hasSolanaWallet],
+  )
+
   return (
     <ModalV2 isOpen={isOpen} onDismiss={handleDismiss} closeOnOverlayClick>
       <MotionModal
@@ -62,37 +83,50 @@ export function HarvestEarningsModal({ isOpen, onDismiss }: HarvestEarningsModal
         onDismiss={handleDismiss}
         width="480px"
       >
-        <FlexGap flexDirection="column" gap="16px">
-          {hasSolanaWallet && (
+        <FlexGap flexDirection="column" gap="16px" py="3px">
+          <ButtonMenu
+            activeIndex={activeTab === 'evm' ? 0 : 1}
+            onItemClick={handleTabChange}
+            scale="sm"
+            variant="subtle"
+            fullWidth
+          >
+            <ButtonMenuItem>{t('EVM')}</ButtonMenuItem>
+            <ButtonMenuItem disabled={!hasSolanaWallet}>{t('Solana')}</ButtonMenuItem>
+          </ButtonMenu>
+
+          {activeTab === 'evm' && (
+            <>
+              {isCurrentChainEvmLoading ? (
+                <FlexGap alignItems="center" gap="12px" justifyContent="center" py="32px">
+                  <CircleLoader size="20px" />
+                  <Text color="textSubtle" fontSize="14px">
+                    <Dots>{t('Loading positions')}</Dots>
+                  </Text>
+                </FlexGap>
+              ) : (
+                <EvmHarvestPanel
+                  v3HarvestPositions={v3HarvestPositions}
+                  infinityHarvestPositions={infinityHarvestPositions}
+                  v2Positions={v2Positions}
+                  stablePositions={stablePositions}
+                  totalEarningsUSD={evmTotalEarningsUSD}
+                  v3StakedTokenIds={v3StakedTokenIds}
+                  v2Targets={v2Targets}
+                  otherChainsWithRewards={otherChainsWithRewards}
+                  otherChainsLoading={isOtherChainsEvmLoading}
+                  onSwitchChain={handleSwitchChain}
+                />
+              )}
+            </>
+          )}
+
+          {activeTab === 'solana' && (
             <SolanaHarvestPanel
               isLoading={solanaLoading}
               positions={solanaPositions}
               totalEarningsUSD={solanaTotalEarningsUSD}
               harvestTargets={solanaHarvestTargets}
-            />
-          )}
-
-          {isCurrentChainEvmLoading ? (
-            <LightGreyCard padding="16px" borderRadius="24px">
-              <FlexGap alignItems="center" gap="12px" justifyContent="center" py="32px">
-                <CircleLoader size="20px" />
-                <Text color="textSubtle" fontSize="14px">
-                  <Dots>{t('Loading positions')}</Dots>
-                </Text>
-              </FlexGap>
-            </LightGreyCard>
-          ) : (
-            <EvmHarvestPanel
-              v3HarvestPositions={v3HarvestPositions}
-              infinityHarvestPositions={infinityHarvestPositions}
-              v2Positions={v2Positions}
-              stablePositions={stablePositions}
-              totalEarningsUSD={evmTotalEarningsUSD}
-              v3StakedTokenIds={v3StakedTokenIds}
-              v2Targets={v2Targets}
-              otherChainsWithRewards={otherChainsWithRewards}
-              otherChainsLoading={isOtherChainsEvmLoading}
-              onSwitchChain={handleSwitchChain}
             />
           )}
         </FlexGap>

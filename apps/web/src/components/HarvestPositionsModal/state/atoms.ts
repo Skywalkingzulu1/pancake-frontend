@@ -13,13 +13,12 @@ export interface HarvestTxState {
   error?: string
 }
 
+const SOLANA_KEY_PREFIX = 'sol-'
+
 export const harvestTxMapAtom = atom<Record<string, HarvestTxState>>({})
 
 /** EVM batch harvest in progress (Solana panel must not read this). */
 export const evmHarvestingAtom = atom(false)
-
-/** Solana batch harvest in progress (EVM panel must not read this). */
-export const solanaHarvestingAtom = atom(false)
 
 export const setHarvestStatusAtom = atom(
   null,
@@ -36,6 +35,31 @@ export const setHarvestStatusAtom = atom(
   },
 )
 
+/** Resets ALL harvest tx statuses (both EVM and Solana). */
 export const resetHarvestStatusAtom = atom(null, (_get, set) => {
   set(harvestTxMapAtom, {})
+})
+
+/** Resets only EVM harvest tx statuses, preserving Solana entries. */
+export const resetEvmHarvestStatusAtom = atom(null, (get, set) => {
+  const prev = get(harvestTxMapAtom)
+  const solanaOnly: Record<string, HarvestTxState> = {}
+  for (const [key, value] of Object.entries(prev)) {
+    if (key.startsWith(SOLANA_KEY_PREFIX)) {
+      solanaOnly[key] = value
+    }
+  }
+  set(harvestTxMapAtom, solanaOnly)
+})
+
+/** Derived: only EVM entries from the tx map. */
+export const evmTxMapAtom = atom((get) => {
+  const all = get(harvestTxMapAtom)
+  const evm: Record<string, HarvestTxState> = {}
+  for (const [key, value] of Object.entries(all)) {
+    if (!key.startsWith(SOLANA_KEY_PREFIX)) {
+      evm[key] = value
+    }
+  }
+  return evm
 })

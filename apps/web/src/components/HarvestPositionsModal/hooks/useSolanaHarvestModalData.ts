@@ -22,8 +22,8 @@ import { SOLANA_FEE_TIER_BASE } from 'utils/normalizeSolanaPoolInfo'
 import { removeLiquidity } from 'state/pools/solana/actions'
 import { QUERY_SETTINGS_IMMUTABLE } from 'config/constants'
 
+import type { SolanaHarvestTarget } from 'hooks/solana/useSolanaClmmHarvestAllRewards'
 import type { SolanaPositionItem } from '../SolanaHarvestPanel'
-import type { SolanaHarvestTarget } from './useSolanaHarvestAll'
 import type { RewardInfo } from '../shared/PositionCard'
 
 interface SolanaPositionWithPool {

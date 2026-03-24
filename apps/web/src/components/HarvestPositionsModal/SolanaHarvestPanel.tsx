@@ -1,11 +1,11 @@
 import { useTranslation } from '@pancakeswap/localization'
 import { Button, CircleLoader, Dots, FlexGap, Message, MessageText, PreTitle, Text } from '@pancakeswap/uikit'
 import { formatFiatNumber } from '@pancakeswap/utils/formatFiatNumber'
-import { LightGreyCard } from '@pancakeswap/widgets-internal'
 import { useAtomValue } from 'jotai'
 import { useMemo } from 'react'
-import { HarvestTxStatus, harvestTxMapAtom, solanaHarvestingAtom } from './state/atoms'
-import { useSolanaHarvestAll, type SolanaHarvestTarget } from './hooks/useSolanaHarvestAll'
+import type { SolanaHarvestTarget } from 'hooks/solana/useSolanaClmmHarvestAllRewards'
+import { HarvestTxStatus, harvestTxMapAtom } from './state/atoms'
+import { useSolanaHarvestPosition } from './hooks/useSolanaHarvestPosition'
 import { PositionCard, type RewardInfo } from './shared/PositionCard'
 import { VerticalList } from './shared/styles'
 
@@ -32,26 +32,14 @@ export function SolanaHarvestPanel({
   isLoading = false,
 }: SolanaHarvestPanelProps) {
   const { t } = useTranslation()
-  const txMap = useAtomValue(harvestTxMapAtom)
-  const harvesting = useAtomValue(solanaHarvestingAtom)
 
-  const { harvestAll, retryFailed } = useSolanaHarvestAll(harvestTargets)
-
-  const hasStarted = useMemo(() => positions.some((pos) => txMap[pos.key] !== undefined), [txMap, positions])
-  const allSucceeded = useMemo(
-    () => hasStarted && positions.every((pos) => txMap[pos.key]?.status === HarvestTxStatus.Success),
-    [txMap, positions, hasStarted],
-  )
-  const failedCount = useMemo(
-    () => positions.filter((pos) => txMap[pos.key]?.status === HarvestTxStatus.Failed).length,
-    [txMap, positions],
-  )
+  const targetsMap = useMemo(() => new Map(harvestTargets.map((tgt) => [tgt.key, tgt])), [harvestTargets])
 
   const noRewards = positions.length === 0
 
   if (isLoading) {
     return (
-      <LightGreyCard padding="16px" borderRadius="24px" style={{ fontVariantNumeric: 'tabular-nums' }}>
+      <div style={{ fontVariantNumeric: 'tabular-nums' }}>
         <FlexGap justifyContent="space-between" alignItems="center" mb="12px">
           <PreTitle color="secondary">{t('SOLANA POSITIONS')}</PreTitle>
           <Text bold fontSize="16px" color="textDisabled">
@@ -64,14 +52,17 @@ export function SolanaHarvestPanel({
             <Dots>{t('Loading positions')}</Dots>
           </Text>
         </FlexGap>
-      </LightGreyCard>
+      </div>
     )
   }
 
   return (
-    <LightGreyCard padding="16px" borderRadius="24px" style={{ fontVariantNumeric: 'tabular-nums' }}>
+    <div style={{ fontVariantNumeric: 'tabular-nums' }}>
       <FlexGap justifyContent="space-between" alignItems="center" mb="12px">
-        <PreTitle color="secondary">{t('SOLANA POSITIONS')}</PreTitle>
+        <PreTitle color="secondary">
+          {t('SOLANA POSITIONS')}
+          {!noRewards ? ` (${positions.length})` : ''}
+        </PreTitle>
         <Text bold fontSize="16px">
           {formatFiatNumber(totalEarningsUSD)}
         </Text>
@@ -82,58 +73,86 @@ export function SolanaHarvestPanel({
           {t('No farm rewards to harvest')}
         </Text>
       ) : (
+        <VerticalList $maxHeight="400px">
+          {positions.map((pos, idx) => (
+            <SolanaPositionRow
+              key={pos.key}
+              position={pos}
+              target={targetsMap.get(pos.key)}
+              isLast={idx === positions.length - 1}
+            />
+          ))}
+        </VerticalList>
+      )}
+    </div>
+  )
+}
+
+function SolanaPositionRow({
+  position,
+  target,
+  isLast,
+}: {
+  position: SolanaPositionItem
+  target: SolanaHarvestTarget | undefined
+  isLast?: boolean
+}) {
+  const { t } = useTranslation()
+  const txMap = useAtomValue(harvestTxMapAtom)
+  const { harvest } = useSolanaHarvestPosition(target)
+
+  const txState = txMap[position.key]
+  const status = txState?.status
+  const isPending = status === HarvestTxStatus.Pending
+  const isSuccess = status === HarvestTxStatus.Success
+  const isFailed = status === HarvestTxStatus.Failed
+
+  return (
+    <FlexGap flexDirection="column" gap="8px" width="100%">
+      <PositionCard
+        currency0={position.currency0}
+        currency1={position.currency1}
+        tokenId={position.tokenId}
+        earningsUSD={position.earningsUSD}
+        rewards={position.rewards}
+        status={status}
+        isLast={isLast}
+      />
+
+      {!status && (
+        <Button width="100%" scale="sm" variant="primary60Outline" onClick={harvest}>
+          {t('Harvest')}
+        </Button>
+      )}
+
+      {isPending && (
+        <Button width="100%" scale="sm" variant="primary60Outline" disabled>
+          <Dots>{t('Harvesting')}</Dots>
+        </Button>
+      )}
+
+      {isSuccess && (
+        <Button width="100%" scale="sm" variant="primary60Outline" disabled>
+          {t('Harvested')}
+        </Button>
+      )}
+
+      {isFailed && (
         <>
-          <VerticalList>
-            {positions.map((pos, idx) => (
-              <PositionCard
-                key={pos.key}
-                currency0={pos.currency0}
-                currency1={pos.currency1}
-                tokenId={pos.tokenId}
-                earningsUSD={pos.earningsUSD}
-                rewards={pos.rewards}
-                status={txMap[pos.key]?.status}
-                isLast={idx === positions.length - 1}
-              />
-            ))}
-          </VerticalList>
-
-          {!hasStarted && (
-            <Button
-              mt="12px"
-              width="100%"
-              variant="primary60Outline"
-              disabled={harvesting || noRewards}
-              onClick={harvestAll}
-            >
-              {t('Harvest all')}
-            </Button>
-          )}
-
-          {harvesting && !allSucceeded && (
-            <Button mt="12px" width="100%" variant="secondary" disabled>
-              {t('Harvesting')}
-            </Button>
-          )}
-
-          {allSucceeded && (
-            <Button mt="12px" width="100%" variant="secondary" disabled>
-              {t('Harvested')}
-            </Button>
-          )}
-
-          {failedCount > 0 && !harvesting && (
-            <>
-              <Button mt="12px" width="100%" variant="secondary" onClick={retryFailed}>
-                {t('Retry')}
-              </Button>
-              <Message variant="warning" mt="12px">
-                <MessageText>{t('An error occurred during the harvest, please try again')}</MessageText>
-              </Message>
-            </>
-          )}
+          <Button width="100%" scale="sm" variant="primary60Outline" onClick={harvest}>
+            {t('Retry')}
+          </Button>
+          <Message variant="warning" mt="4px">
+            <MessageText fontSize="12px">
+              {position.tokenId
+                ? t('An error occurred during the harvest of pool #%id%, please try again', {
+                    id: position.tokenId,
+                  })
+                : t('An error occurred during the harvest, please try again')}
+            </MessageText>
+          </Message>
         </>
       )}
-    </LightGreyCard>
+    </FlexGap>
   )
 }
