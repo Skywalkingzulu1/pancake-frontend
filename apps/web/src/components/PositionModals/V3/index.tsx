@@ -8,7 +8,7 @@ import { useExtraV3PositionInfo, usePoolInfo } from 'state/farmsV4/hooks'
 import { PositionDetail, UnifiedPositionDetail } from 'state/farmsV4/state/accountPositions/type'
 import { FeeTierTooltip } from '@pancakeswap/widgets-internal'
 import { Percent } from '@pancakeswap/sdk'
-import { AprCalculatorV2 } from 'views/AddLiquidityV3/components/AprCalculatorV2'
+import { PoolGlobalAprButtonV3 } from 'views/universalFarms/components/PoolAprButtonV3/PoolGlobalAprButtonV3'
 import { PoolInfoDisplay } from '../shared/PoolInfoDisplay'
 import { PositionTabType } from '../types'
 import { V3PositionAdd } from './Add'
@@ -54,7 +54,7 @@ export const V3PositionModalContent = ({ poolId, chainId, position, tab = 'Add' 
             {poolInfo?.isFarming && <Tag variant="primary60">{t('Farming')}</Tag>}
           </FlexGap>
         }
-        aprDisplay={<AprCalculatorV2 pool={poolInfo} showTitle={false} derived showApyButton={false} fontSize="16px" />}
+        aprDisplay={<PoolGlobalAprButtonV3 pool={poolInfo} showApyButton={false} fontSize="16px" />}
       />
 
       <Box mt="16px">

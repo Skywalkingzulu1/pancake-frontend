@@ -1,13 +1,10 @@
-import { Box, FlexGap, LoadingDot, Tag } from '@pancakeswap/uikit'
-import { usePoolById } from 'hooks/infinity/usePool'
-import { PoolState } from 'hooks/v3/types'
+import { Box, FlexGap, Tag } from '@pancakeswap/uikit'
 import { Hex } from 'viem'
 import { InfinityFeeTierBreakdown } from 'components/FeeTierBreakdown'
 import { RangeTag } from 'components/RangeTag'
 import { useTranslation } from '@pancakeswap/localization'
-import { InfinityBinPoolDerivedAprButton, InfinityCLPoolDerivedAprButton } from 'views/universalFarms/components'
+import { PoolGlobalAprButtonV3 } from 'views/universalFarms/components/PoolAprButtonV3/PoolGlobalAprButtonV3'
 import { usePoolInfo } from 'state/farmsV4/hooks'
-import { InfinityBinPoolInfo, InfinityCLPoolInfo } from 'state/farmsV4/state/type'
 import { Protocol } from '@pancakeswap/farms'
 import { InfinityBinPositionDetail, InfinityCLPositionDetail } from 'state/farmsV4/state/accountPositions/type'
 import { PoolInfoDisplay } from '../shared/PoolInfoDisplay'
@@ -49,15 +46,7 @@ export const InfinityPositionModalContent = ({
             {poolInfo?.isFarming && <Tag variant="primary60">{t('Farming')}</Tag>}
           </FlexGap>
         }
-        aprDisplay={
-          poolInfo ? (
-            poolInfo.protocol === Protocol.InfinityBIN ? (
-              <InfinityBinPoolDerivedAprButton pool={poolInfo as InfinityBinPoolInfo} />
-            ) : (
-              <InfinityCLPoolDerivedAprButton pool={poolInfo as InfinityCLPoolInfo} />
-            )
-          ) : null
-        }
+        aprDisplay={poolInfo ? <PoolGlobalAprButtonV3 pool={poolInfo} showApyButton={false} fontSize="16px" /> : null}
       />
 
       <Box mt="16px">
