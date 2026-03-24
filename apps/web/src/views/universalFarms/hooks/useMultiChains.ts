@@ -38,22 +38,24 @@ export const useAllEvmChainIds = () => {
 
 export const useAllChainsOpts = ({ includeSolana = true }: { includeSolana?: boolean } = {}) => {
   const chains = useAllChain()
-  const evmChains = chains.map((chain) => ({
-    icon: `${ASSET_CDN}/web/chains/${chain.id}.png`,
-    value: chain.id,
-    label: chain.name,
-  }))
+  return useMemo(() => {
+    const evmChains = chains.map((chain) => ({
+      icon: `${ASSET_CDN}/web/chains/${chain.id}.png`,
+      value: chain.id,
+      label: chain.name,
+    }))
 
-  if (includeSolana) {
-    // non-evm chains
-    evmChains.unshift({
-      icon: `${ASSET_CDN}/web/chains/${NonEVMChainId.SOLANA}.png`,
-      value: NonEVMChainId.SOLANA,
-      label: 'Solana',
-    })
-  }
+    if (includeSolana) {
+      // non-evm chains
+      evmChains.unshift({
+        icon: `${ASSET_CDN}/web/chains/${NonEVMChainId.SOLANA}.png`,
+        value: NonEVMChainId.SOLANA,
+        label: 'Solana',
+      })
+    }
 
-  return evmChains
+    return evmChains
+  }, [chains, includeSolana])
 }
 
 export const useOrderChainIds = () => {

@@ -1,7 +1,7 @@
 import { useTheme } from "@pancakeswap/hooks";
 import noop from "lodash/noop";
 import { MultiSelect as PrimereactSelect } from "primereact/multiselect";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { styled } from "styled-components";
 import { Box, Flex } from "../Box";
 import { Checkbox } from "../Checkbox";
@@ -267,6 +267,11 @@ export const MultiSelect = <T extends string | number>(props: IMultiSelectProps<
 
   const primereactSelectRef = useRef<PrimereactSelect>(null);
   const searchInputRef = useRef<IAdaptiveInputForwardProps>(null);
+
+  useImperativeHandle(props.panelRef, () => ({
+    show: () => primereactSelectRef.current?.show(),
+    hide: () => primereactSelectRef.current?.hide(),
+  }));
 
   const theme = useTheme();
   const list = useMemo(
