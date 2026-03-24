@@ -610,7 +610,6 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = memo(
         </MainContent>
 
         <PositionModal
-          key={modalPresetTab}
           isOpen={isOpen}
           onDismiss={onDismiss}
           poolId={pool?.poolId ?? pool?.stableSwapAddress ?? pool?.lpAddress}

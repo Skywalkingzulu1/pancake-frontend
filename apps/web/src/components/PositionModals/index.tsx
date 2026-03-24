@@ -84,6 +84,12 @@ export function PositionModal({
   const [tab, setTab] = useState<PositionTabType>(presetTab ?? 'Add')
 
   useEffect(() => {
+    if (isOpen && presetTab) {
+      setTab(presetTab)
+    }
+  }, [isOpen, presetTab])
+
+  useEffect(() => {
     if (!availableTabs.includes(tab)) {
       setTab('Add')
     }
