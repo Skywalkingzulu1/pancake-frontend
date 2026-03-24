@@ -72,9 +72,7 @@ export const QUOTING_API_PREFIX = `${X_API_ENDPOINT}/order-price`
 
 export const QUOTING_API = `${QUOTING_API_PREFIX}/get-price`
 
-/** Same-chain PCS aggregator (PAN-11222). Override via NEXT_PUBLIC_AGGREGATOR_API. */
-export const AGGREGATOR_API_BASE_URL =
-  process.env.NEXT_PUBLIC_AGGREGATOR_API || 'https://aggregator-rs-h4ckz.ondigitalocean.app'
+export const AGGREGATOR_API_BASE_URL = process.env.NEXT_PUBLIC_AGGREGATOR_API
 
 export const AGGREGATOR_QUOTE_API = `${AGGREGATOR_API_BASE_URL}/api/v1/quote`
 
