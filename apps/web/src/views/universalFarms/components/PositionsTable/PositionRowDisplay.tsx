@@ -13,8 +13,8 @@ import {
 } from '@pancakeswap/uikit'
 import { TokenPairLogo } from 'components/TokenImage'
 import { InfinityFeeTierBreakdown } from 'components/FeeTierBreakdown'
-import { MerklTag } from 'components/Merkl/MerklTag'
-import { IncentraTag } from 'components/Incentra/IncentraTag'
+import { MerklTagV2 } from 'components/Merkl/MerklTag'
+import { IncentraTagV2 } from 'components/Incentra/IncentraTag'
 import { useTranslation } from '@pancakeswap/localization'
 import { formatDollarAmount } from 'views/V3Info/utils/numbers'
 import { CurrencyLogo } from '@pancakeswap/widgets-internal'
@@ -419,8 +419,8 @@ export const PositionRowDisplay: React.FC<PositionRowDisplayProps> = memo(
                         denominator={dataFeeTierBase ?? ('fee' in position ? 1_000_000 : undefined)}
                       />
                     )}
-                    <MerklTag poolAddress={pool?.lpAddress} />
-                    <IncentraTag poolAddress={pool?.lpAddress} />
+                    <MerklTagV2 poolAddress={pool?.lpAddress} />
+                    <IncentraTagV2 poolAddress={pool?.lpAddress} />
                     {isFarming && !removed && !outOfRange && (
                       <Tag variant="primary60" scale="sm" px="6px">
                         {t('Farming')}
