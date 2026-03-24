@@ -287,7 +287,16 @@ const V2FarmingAction: React.FC<V2PositionActionsProps> = (props) => {
     }
   }, [chainId, onPresentWithdraw, switchNetworkIfNecessary])
 
-  return <StakeActions showIncreaseBtn={isFarmLive} onIncrease={handleIncrease} onDecrease={handleDecrease} />
+  const hasStakedBalance = data.farmingBalance.greaterThan(0)
+
+  return (
+    <StakeActions
+      showIncreaseBtn={isFarmLive}
+      showDecreaseBtn={hasStakedBalance}
+      onIncrease={handleIncrease}
+      onDecrease={handleDecrease}
+    />
+  )
 }
 
 const V2NativeAction: React.FC<V2PositionActionsProps> = (props) => {
