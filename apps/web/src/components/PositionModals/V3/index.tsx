@@ -1,8 +1,10 @@
+import { Protocol } from '@pancakeswap/farms'
 import { Box, FlexGap, Tag } from '@pancakeswap/uikit'
+import { isSolana } from '@pancakeswap/chains'
 import { Hex } from 'viem'
 import { RangeTag } from 'components/RangeTag'
 import { useTranslation } from '@pancakeswap/localization'
-import { usePoolInfo } from 'state/farmsV4/hooks'
+import { useExtraV3PositionInfo, usePoolInfo } from 'state/farmsV4/hooks'
 import { PositionDetail, UnifiedPositionDetail } from 'state/farmsV4/state/accountPositions/type'
 import { FeeTierTooltip } from '@pancakeswap/widgets-internal'
 import { Percent } from '@pancakeswap/sdk'
@@ -24,6 +26,13 @@ export const V3PositionModalContent = ({ poolId, chainId, position, tab = 'Add' 
 
   const poolInfo = usePoolInfo({ poolAddress: poolId?.toLowerCase(), chainId })
 
+  const resolvedChainId = chainId ?? (position && 'chainId' in position ? position.chainId : undefined)
+  const evmV3Position =
+    position?.protocol === Protocol.V3 && resolvedChainId !== undefined && !isSolana(resolvedChainId)
+      ? (position as PositionDetail)
+      : undefined
+  const { outOfRange, removed } = useExtraV3PositionInfo(evmV3Position)
+
   if (!poolInfo) return 'Unable to fetch pool info, or pool does not exist'
 
   return (
@@ -41,7 +50,7 @@ export const V3PositionModalContent = ({ poolId, chainId, position, tab = 'Add' 
         }
         rangeTags={
           <FlexGap gap="4px">
-            <RangeTag outOfRange={false} lowContrast />
+            <RangeTag removed={removed} outOfRange={outOfRange} protocol={Protocol.V3} lowContrast />
             {poolInfo?.isFarming && <Tag variant="primary60">{t('Farming')}</Tag>}
           </FlexGap>
         }

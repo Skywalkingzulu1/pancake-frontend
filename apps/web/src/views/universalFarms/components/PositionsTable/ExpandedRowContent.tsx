@@ -22,6 +22,7 @@ import { CurrencyLogo } from 'components/Logo'
 import { NextLinkFromReactRouter } from '@pancakeswap/widgets-internal'
 import { getPoolAddLiquidityLink, getPoolDetailPageLink } from 'utils/getPoolLink'
 import { useCurrencyUsdPrice } from 'hooks/useCurrencyUsdPrice'
+import { usePoolByChainId } from 'hooks/v3/usePools'
 import { useMemo, useState, memo, useCallback } from 'react'
 import { useExtraInfinityPositionInfo, useExtraV3PositionInfo } from 'state/farmsV4/hooks'
 import {
@@ -34,6 +35,12 @@ import type { PoolInfo, UnifiedPoolInfo } from 'state/farmsV4/state/type'
 import styled from 'styled-components'
 import { isInfinityProtocol } from 'utils/protocols'
 import { formatDollarAmount } from 'views/V3Info/utils/numbers'
+import {
+  calculateTickBasedPriceRange,
+  calculateTickLimits,
+  getTickAtLimitStatus,
+  getTickSpacing,
+} from 'views/PoolDetail/utils'
 import { BigNumber as BN } from 'bignumber.js'
 import { isSolana } from '@pancakeswap/chains'
 import { useQuery } from '@tanstack/react-query'
@@ -675,6 +682,57 @@ function useExpandedData(position: UnifiedPositionDetail) {
     position.protocol === Protocol.V3 && !isSolana(chainId) ? (position as PositionDetail) : undefined,
   )
 
+  const isEvmV3 = position.protocol === Protocol.V3 && !isSolana(chainId)
+  const v3PositionDetail = isEvmV3 ? (position as PositionDetail) : undefined
+  const [, v3PoolForRange] = usePoolByChainId(
+    isEvmV3 ? v3Info.currency0 : undefined,
+    isEvmV3 ? v3Info.currency1 : undefined,
+    isEvmV3 ? v3PositionDetail?.fee : undefined,
+  )
+
+  const v3OutOfRangeFromPriceRange = useMemo(() => {
+    if (!isEvmV3 || !v3PositionDetail) return false
+    const poolForCalc = v3PoolForRange || v3Info.pool
+    if (!poolForCalc) return false
+
+    const { tickLower, tickUpper, fee } = v3PositionDetail
+    if (tickLower === undefined || tickUpper === undefined) return false
+
+    const tickSpacing = getTickSpacing(poolForCalc, fee)
+    const ticksLimit = calculateTickLimits(tickSpacing)
+    const isTickAtLimit = getTickAtLimitStatus(tickLower, tickUpper, ticksLimit)
+
+    const c0 = v3Info.currency0
+    const c1 = v3Info.currency1
+    const isFlipped = Boolean(
+      c0?.wrapped?.address &&
+        poolForCalc.token1?.address &&
+        c0.wrapped.address.toLowerCase() === poolForCalc.token1.address.toLowerCase(),
+    )
+
+    const rangeData = calculateTickBasedPriceRange(
+      tickLower,
+      tickUpper,
+      c0?.wrapped,
+      c1?.wrapped,
+      poolForCalc,
+      isTickAtLimit,
+      isFlipped,
+    )
+
+    if (rangeData.showPercentages && rangeData.minPercentage && rangeData.maxPercentage) {
+      const minIsNegative = rangeData.minPercentage.startsWith('-') && rangeData.minPercentage !== '-%'
+      const minIsPositive = rangeData.minPercentage.startsWith('+')
+      const maxIsNegative = rangeData.maxPercentage.startsWith('-') && rangeData.maxPercentage !== '-%'
+      const maxIsPositive = rangeData.maxPercentage.startsWith('+')
+
+      const inRange = (minIsNegative && maxIsPositive) || (minIsPositive && maxIsNegative)
+      return !inRange && (minIsNegative || minIsPositive) && (maxIsNegative || maxIsPositive)
+    }
+
+    return false
+  }, [isEvmV3, v3PositionDetail, v3PoolForRange, v3Info.pool, v3Info.currency0, v3Info.currency1])
+
   const poolId = useMemo((): `0x${string}` | undefined => {
     if (position.protocol === Protocol.InfinityCLAMM || position.protocol === Protocol.InfinityBIN) {
       const { poolKey } = position as InfinityCLPositionDetail | InfinityBinPositionDetail
@@ -720,7 +778,7 @@ function useExpandedData(position: UnifiedPositionDetail) {
   }, [infinityInfo, v3Info])
 
   const removed = infinityInfo.removed || v3Info.removed
-  const outOfRange = infinityInfo.outOfRange || v3Info.outOfRange
+  const outOfRange = infinityInfo.outOfRange || v3Info.outOfRange || v3OutOfRangeFromPriceRange
 
   // Extract priceLower/priceUpper as numbers for chart fallback (PAN-10696).
   // useExtraInfinityPositionInfo returns Price objects; convert to numeric here.
