@@ -92,7 +92,9 @@ export function HarvestEarningsModal({ isOpen, onDismiss }: HarvestEarningsModal
             fullWidth
           >
             <ButtonMenuItem>{t('EVM')}</ButtonMenuItem>
-            <ButtonMenuItem disabled={!hasSolanaWallet}>{t('Solana')}</ButtonMenuItem>
+            <ButtonMenuItem disabled={!hasSolanaWallet} style={{ opacity: hasSolanaWallet ? 1 : 0.5 }}>
+              {t('Solana')}
+            </ButtonMenuItem>
           </ButtonMenu>
 
           {activeTab === 'evm' && (
