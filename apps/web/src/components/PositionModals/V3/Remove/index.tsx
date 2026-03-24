@@ -62,6 +62,22 @@ export const V3PositionRemove = ({ position, poolInfo }: V3PositionRemoveProps) 
   const native = useNativeCurrency(chainId)
   const [receiveWNATIVE, setReceiveWNATIVE] = useState(false)
 
+  const displayCurrency0 = useMemo((): Currency => {
+    if (!chainId) return currency0
+    const wn = WNATIVE[chainId]
+    if (!wn) return currency0
+    if (wn.equals(currency0.wrapped)) return receiveWNATIVE ? wn : native
+    return currency0
+  }, [currency0, chainId, receiveWNATIVE, native])
+
+  const displayCurrency1 = useMemo((): Currency => {
+    if (!chainId) return currency1
+    const wn = WNATIVE[chainId]
+    if (!wn) return currency1
+    if (wn.equals(currency1.wrapped)) return receiveWNATIVE ? wn : native
+    return currency1
+  }, [currency1, chainId, receiveWNATIVE, native])
+
   const {
     position: positionSDK,
     liquidityPercentage,
@@ -307,8 +323,8 @@ export const V3PositionRemove = ({ position, poolInfo }: V3PositionRemoveProps) 
       </LightGreyCard>
 
       <BalanceDifferenceDisplay
-        currency0={currency0}
-        currency1={currency1}
+        currency0={displayCurrency0}
+        currency1={displayCurrency1}
         currency0Amount={currency0Amount}
         currency0NewAmount={currency0NewAmount}
         currency1Amount={currency1Amount}

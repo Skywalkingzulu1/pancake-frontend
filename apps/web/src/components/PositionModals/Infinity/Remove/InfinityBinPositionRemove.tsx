@@ -2,6 +2,7 @@ import { useIsMounted } from '@pancakeswap/hooks'
 import { PoolKey } from '@pancakeswap/infinity-sdk'
 import { useTranslation } from '@pancakeswap/localization'
 import { CurrencyAmount } from '@pancakeswap/swap-sdk-core'
+import { WNATIVE } from '@pancakeswap/sdk'
 import { Box, Button, Flex, Message, PreTitle, RowBetween, Text, Toggle } from '@pancakeswap/uikit'
 import { INITIAL_ALLOWED_SLIPPAGE, useLiquidityUserSlippage } from '@pancakeswap/utils/user'
 import { LightGreyCard } from '@pancakeswap/widgets-internal'
@@ -50,6 +51,20 @@ export const InfinityBinPositionRemove = ({ position, poolInfo }: InfinityBinPos
   const nativeCurrency = useNativeCurrency(chainId)
 
   const [collectAsWrappedNative, setCollectAsWrappedNative] = useState(false)
+
+  const displayCurrency0 = useMemo(() => {
+    if (!currency0 || !chainId) return currency0
+    const wn = WNATIVE[chainId]
+    if (!wn || !currency0.isNative) return currency0
+    return collectAsWrappedNative ? wn : nativeCurrency
+  }, [currency0, chainId, collectAsWrappedNative, nativeCurrency])
+
+  const displayCurrency1 = useMemo(() => {
+    if (!currency1 || !chainId) return currency1
+    const wn = WNATIVE[chainId]
+    if (!wn || !currency1.isNative) return currency1
+    return collectAsWrappedNative ? wn : nativeCurrency
+  }, [currency1, chainId, collectAsWrappedNative, nativeCurrency])
 
   const [, setBinQueryState] = useBinRangeQueryState()
   const [selectedBinNums, setSelectedBinNums] = useState<number[]>([position.minBinId ?? 0, position.maxBinId ?? 0])
@@ -320,8 +335,8 @@ export const InfinityBinPositionRemove = ({ position, poolInfo }: InfinityBinPos
 
       {currency0 && currency1 && (
         <BalanceDifferenceDisplay
-          currency0={currency0}
-          currency1={currency1}
+          currency0={displayCurrency0 ?? currency0}
+          currency1={displayCurrency1 ?? currency1}
           currency0Amount={currency0AmountStr}
           currency0NewAmount={currency0NewAmount}
           currency1Amount={currency1AmountStr}

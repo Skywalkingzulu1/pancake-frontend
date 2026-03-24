@@ -3,6 +3,7 @@ import { getPoolId, type PoolKey } from '@pancakeswap/infinity-sdk'
 import { useTranslation } from '@pancakeswap/localization'
 import { zeroAddress } from '@pancakeswap/price-api-sdk'
 import { CurrencyAmount, Percent } from '@pancakeswap/swap-sdk-core'
+import { WNATIVE } from '@pancakeswap/sdk'
 import { Box, Button, Flex, FlexGap, PreTitle, RowBetween, Slider, Text, Toggle } from '@pancakeswap/uikit'
 import { INITIAL_ALLOWED_SLIPPAGE, useLiquidityUserSlippage } from '@pancakeswap/utils/user'
 import { LightGreyCard } from '@pancakeswap/widgets-internal'
@@ -49,6 +50,20 @@ export const InfinityCLPositionRemove = ({ position, poolInfo }: InfinityCLPosit
   const [percent, setPercent] = useState(50)
   const [percentForSlider, onPercentSelectForSlider] = useDebouncedChangeHandler(percent, setPercent)
   const [collectAsWrappedNative, setCollectAsWrappedNative] = useState(false)
+
+  const displayCurrency0 = useMemo(() => {
+    if (!currency0 || !chainId) return currency0
+    const wn = WNATIVE[chainId]
+    if (!wn || !currency0.isNative) return currency0
+    return collectAsWrappedNative ? wn : nativeCurrency
+  }, [currency0, chainId, collectAsWrappedNative, nativeCurrency])
+
+  const displayCurrency1 = useMemo(() => {
+    if (!currency1 || !chainId) return currency1
+    const wn = WNATIVE[chainId]
+    if (!wn || !currency1.isNative) return currency1
+    return collectAsWrappedNative ? wn : nativeCurrency
+  }, [currency1, chainId, collectAsWrappedNative, nativeCurrency])
 
   const handleChangePercent = useCallback(
     (value: any) => onPercentSelectForSlider(Math.ceil(value)),
@@ -216,8 +231,8 @@ export const InfinityCLPositionRemove = ({ position, poolInfo }: InfinityCLPosit
       </LightGreyCard>
 
       <BalanceDifferenceDisplay
-        currency0={currency0}
-        currency1={currency1}
+        currency0={displayCurrency0 ?? currency0}
+        currency1={displayCurrency1 ?? currency1}
         currency0Amount={currency0Amount}
         currency0NewAmount={currency0NewAmount}
         currency1Amount={currency1Amount}
