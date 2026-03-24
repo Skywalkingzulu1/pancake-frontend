@@ -52,6 +52,7 @@ const Card = styled(Box)`
 `
 
 const MINI_APP_QR_URL = 'https://base.app/app/https://cakepad.pancakeswap.finance'
+const BASE_BYPASS_ENABLED = process.env.NEXT_PUBLIC_BASE_BYPASS === '1'
 
 export const BaseMiniAppContext = createContext<{ isInMiniApp: boolean | null } | null>(null)
 
@@ -61,7 +62,7 @@ const BaseMiniAppProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
   const autoConnectStatus = useAtomValue(baseMiniAppAutoConnectStatusAtom)
   const retryBaseWallet = useSetAtom(baseMiniAppAutoConnectRetryAtom)
   const walletEnv = useWalletEnv()
-  const isInMiniApp = walletEnv === WalletEnv.BaseMiniApp
+  const isInMiniApp = BASE_BYPASS_ENABLED || walletEnv === WalletEnv.BaseMiniApp
   const contextValue = useMemo(() => ({ isInMiniApp }), [isInMiniApp])
   const portal = useMemo(() => (typeof window === 'undefined' ? null : getPortalRoot()), [])
 
