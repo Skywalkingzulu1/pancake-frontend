@@ -48,7 +48,7 @@ export const InfinitySSPositionRemove = ({ poolInfo }: InfinitySSPositionRemoveP
   const { switchNetworkIfNecessary, isLoading: isSwitchNetworkLoading } = useCheckShouldSwitchNetwork()
   const positionChainId = poolInfo.chainId
   const queryClient = useQueryClient()
-  const publicClient = usePublicClient()
+  const publicClient = usePublicClient({ chainId: positionChainId })
 
   const currency0 = poolInfo.token0 as Currency
   const currency1 = poolInfo.token1 as Currency
@@ -77,14 +77,18 @@ export const InfinitySSPositionRemove = ({ poolInfo }: InfinitySSPositionRemoveP
     estimateRemoveLiquidityOneCoin,
     estimateRemoveLiquidityImbalance,
     isReady,
-  } = useRemoveLiquidityInfinityStablePool({ poolAddress })
+  } = useRemoveLiquidityInfinityStablePool({ poolAddress, chainId: positionChainId })
 
   const addTransaction = useTransactionAdder()
   const [userSlippageTolerance] = useUserSlippage()
 
-  const userLPBalance = useUserLPBalance({ poolAddress, account: account as `0x${string}` | undefined })
-  const totalSupply = useTotalSupply({ poolAddress })
-  const [balance0, balance1] = usePoolBalances({ poolAddress })
+  const userLPBalance = useUserLPBalance({
+    poolAddress,
+    account: account as `0x${string}` | undefined,
+    chainId: positionChainId,
+  })
+  const totalSupply = useTotalSupply({ poolAddress, chainId: positionChainId })
+  const [balance0, balance1] = usePoolBalances({ poolAddress, chainId: positionChainId })
 
   const lpAmountToBurn = useMemo(() => {
     if (!userLPBalance || percentToRemove === 0) return 0n
@@ -106,6 +110,7 @@ export const InfinitySSPositionRemove = ({ poolInfo }: InfinitySSPositionRemoveP
     amounts,
     deposit: false,
     enabled: isReady && lpAmountToBurn > 0n,
+    chainId: positionChainId,
   })
 
   const parsedAmountA = useMemo(() => {
@@ -123,6 +128,7 @@ export const InfinitySSPositionRemove = ({ poolInfo }: InfinitySSPositionRemoveP
     burnAmount: lpAmountToBurn,
     index: selectedCoinIndex,
     enabled: removeMode === RemoveMode.ONE_COIN && lpAmountToBurn > 0n && isReady,
+    chainId: positionChainId,
   })
   const oneCoinAmount = oneCoinAmountRaw ?? 0n
 
@@ -158,6 +164,7 @@ export const InfinitySSPositionRemove = ({ poolInfo }: InfinitySSPositionRemoveP
     amounts: [customAmount0Parsed, customAmount1Parsed],
     deposit: false,
     enabled: removeMode === RemoveMode.CUSTOM && customAmount0Parsed > 0n && customAmount1Parsed > 0n,
+    chainId: positionChainId,
   })
 
   const lpToken = useMemo(() => {
