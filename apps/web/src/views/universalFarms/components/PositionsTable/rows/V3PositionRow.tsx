@@ -286,7 +286,9 @@ export const V3PositionRow: React.FC<V3PositionRowProps> = memo(({ position, cha
       currency1,
       removed,
       outOfRange,
-      pool: pool as PoolInfo | null,
+      // When the pool is not in the farm config (e.g. Monad), `pool` is null but we still need
+      // protocol/lpAddress for expanded actions (+/-) and PositionModal — use APR fallback pool.
+      pool: (pool ?? poolForApr) as PoolInfo | null,
       totalPriceUSD,
       aprButton,
       hookData: undefined,
@@ -313,6 +315,7 @@ export const V3PositionRow: React.FC<V3PositionRowProps> = memo(({ position, cha
       removed,
       outOfRange,
       pool,
+      poolForApr,
       totalPriceUSD,
       aprButton,
       chainId,

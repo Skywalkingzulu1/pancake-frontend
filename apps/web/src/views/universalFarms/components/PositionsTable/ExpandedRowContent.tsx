@@ -382,6 +382,8 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = memo(
 
     // Hide hardcoded plus/minus buttons for Solana V3 positions (they have their own action buttons)
     const isSolanaV3Position = position.protocol === Protocol.V3 && isSolana(chainId)
+    // Prefer pool.protocol; when pool is missing from farm config (e.g. Monad), use position.protocol so +/- still show
+    const protocolForActions = pool?.protocol ?? position.protocol
     const isV2OrStablePosition =
       position.protocol === Protocol.V2 ||
       position.protocol === Protocol.STABLE ||
@@ -626,13 +628,13 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = memo(
               {t('Full Page')}
             </Button>
           )}
-          {!isSolanaV3Position && pool?.protocol && (
+          {!isSolanaV3Position && protocolForActions && (
             <Button variant="primary60" scale="md" onClick={() => openModal('Remove')} width="48px" p="0">
               <MinusIcon width="24px" color="primary60" />
             </Button>
           )}
           {/* Hide plus button for V2 and STABLE positions and Solana V3 positions */}
-          {!isSolanaV3Position && pool?.protocol && (
+          {!isSolanaV3Position && protocolForActions && (
             <Button variant="primary60" scale="md" onClick={() => openModal('Add')} width="48px" p="0">
               <AddIcon width="24px" color="primary60" />
             </Button>
