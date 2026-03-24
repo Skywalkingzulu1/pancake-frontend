@@ -6,9 +6,7 @@ import { AtomFamily } from 'jotai/vanilla/utils/atomFamily'
 import { QuoteQuery } from 'quoter/quoter.types'
 import { InterfaceOrder } from 'views/Swap/utils'
 import { atomWithLoadable } from './atomWithLoadable'
-import { bestAMMTradeFromQuoterWorker2Atom } from './bestAMMTradeFromQuoterWorker2Atom'
-import { bestAMMTradeFromQuoterWorkerAtom } from './bestAMMTradeFromQuoterWorkerAtom'
-import { bestRoutingSDKTradeAtom } from './bestRoutingSDKTradeAtom'
+import { bestAggregatorTradeAtom } from './bestAggregatorTradeAtom'
 import { bestXApiAtom } from './bestXAPIAtom'
 import { isRwaTokenAtom } from './rwaTokenAtoms'
 
@@ -22,23 +20,35 @@ export interface StrategyRoute {
 }
 
 const Strategies = {
-  single: {
-    query: bestAMMTradeFromQuoterWorker2Atom,
+  'aggregator-light': {
+    query: bestAggregatorTradeAtom,
     overrides: {
       maxHops: 1,
       maxSplits: 0,
     },
   },
-  'routing-sdk': {
-    query: bestRoutingSDKTradeAtom,
+  'aggregator-full': {
+    query: bestAggregatorTradeAtom,
     overrides: {},
   },
   x: {
     query: bestXApiAtom,
     overrides: {},
   },
+  /** Backward compat for `tokens-routing-config.json` */
+  single: {
+    query: bestAggregatorTradeAtom,
+    overrides: {
+      maxHops: 1,
+      maxSplits: 0,
+    },
+  },
+  'routing-sdk': {
+    query: bestAggregatorTradeAtom,
+    overrides: {},
+  },
   full: {
-    query: bestAMMTradeFromQuoterWorkerAtom,
+    query: bestAggregatorTradeAtom,
     overrides: {},
   },
 }
@@ -57,24 +67,20 @@ const RWA_ONLY_ROUTING_CONFIG: StrategyConfig[] = [
 ]
 
 const defaultRoutingConfig: StrategyConfig[] = [
-  // Single hop route & with light pools
   {
-    key: 'single',
+    key: 'aggregator-light',
     priority: 1,
   },
-  // routing-sdk
   {
-    key: 'routing-sdk',
+    key: 'aggregator-full',
     priority: 1,
   },
-  // X
   {
     key: 'x',
     priority: 1,
   },
   {
-    // Fallback full route
-    key: 'full',
+    key: 'aggregator-full',
     priority: 2,
   },
 ]
