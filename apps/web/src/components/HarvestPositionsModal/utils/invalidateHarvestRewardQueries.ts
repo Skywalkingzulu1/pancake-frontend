@@ -7,5 +7,6 @@ export function invalidateHarvestRewardQueries(queryClient: QueryClient) {
     queryClient.invalidateQueries({ queryKey: ['userAllFarmRewards'] }),
     queryClient.invalidateQueries({ queryKey: ['userAllClaimedRewards'] }),
     queryClient.invalidateQueries({ queryKey: ['mcv3-harvest'] }),
+    queryClient.invalidateQueries({ queryKey: ['harvestModalV2StablePendingCake'] }),
   ])
 }

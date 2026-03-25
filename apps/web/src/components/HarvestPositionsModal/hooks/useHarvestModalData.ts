@@ -1,4 +1,4 @@
-import { Protocol, fetchAllUniversalFarmsMap } from '@pancakeswap/farms'
+import { Protocol, fetchAllUniversalFarmsMap, type BCakeWrapperFarmConfig } from '@pancakeswap/farms'
 import { useAtomValue, useSetAtom } from 'jotai'
 import { useEffect, useMemo } from 'react'
 import { useAccount } from 'wagmi'
@@ -30,6 +30,7 @@ import type {
 } from 'state/farmsV4/state/accountPositions/type'
 import type { V2PoolInfo, StablePoolInfo } from 'state/farmsV4/state/type'
 import { formatBigInt } from '@pancakeswap/utils/formatBalance'
+import { getAccountV2FarmingBCakeWrapperEarning } from 'state/farmsV4/state/accountPositions/fetcher'
 import { useAllEvmChainIds } from 'views/universalFarms/hooks/useMultiChains'
 
 import type { V2HarvestTarget } from './useEvmHarvestAll'
@@ -55,6 +56,9 @@ export interface InfinityHarvestPositionEnriched {
   cakeAmount: number
 }
 
+/** Per-position V2 / stable-swap bCake wrapper pending reward (USD + human CAKE), keyed like V2HarvestTarget.key */
+export type V2StableHarvestEarningsByKey = Record<string, { earningsUSD: number; pendingCakeAmount: number }>
+
 export interface HarvestModalData {
   v3HarvestPositions: V3HarvestPositionEnriched[]
   infinityHarvestPositions: InfinityHarvestPositionEnriched[]
@@ -63,6 +67,8 @@ export interface HarvestModalData {
   evmTotalEarningsUSD: number
   v3StakedTokenIds: string[]
   v2Targets: V2HarvestTarget[]
+  /** Pending CAKE from bCake wrappers (V2 + stable), for list rows + totals */
+  v2StableEarningsByKey: V2StableHarvestEarningsByKey
   otherChainsWithRewards: number[]
   solanaPositions: SolanaHarvestModalData['solanaPositions']
   solanaTotalEarningsUSD: number
@@ -336,8 +342,6 @@ export function useHarvestModalData(): HarvestModalData {
     chainId,
   )
 
-  const isCurrentChainEvmLoading = isCurrentChainPositionsLayerLoading || v3EarningsLoading
-
   const v3HarvestPositions = useMemo((): V3HarvestPositionEnriched[] => {
     return v3StakedPositions
       .map((pos, idx) => {
@@ -397,6 +401,42 @@ export function useHarvestModalData(): HarvestModalData {
     return targets
   }, [v2Positions, stablePositions, farmsMap, chainId])
 
+  const bCakeWrapperConfigs = useMemo((): BCakeWrapperFarmConfig[] => {
+    if (!chainId) return []
+    return v2Targets.map((t) => ({
+      chainId,
+      lpAddress: t.lpAddress,
+      bCakeWrapperAddress: t.bCakeWrapperAddress,
+    }))
+  }, [chainId, v2Targets])
+
+  const v2TargetsKey = useMemo(() => v2Targets.map((t) => `${t.bCakeWrapperAddress}`).join(','), [v2Targets])
+
+  const { data: v2StablePendingWeiStrings, isPending: v2StablePendingLoading } = useQuery({
+    queryKey: ['harvestModalV2StablePendingCake', chainId, account, v2TargetsKey],
+    queryFn: () => getAccountV2FarmingBCakeWrapperEarning(chainId!, account!, bCakeWrapperConfigs),
+    enabled: Boolean(account && chainId && bCakeWrapperConfigs.length > 0),
+  })
+
+  const v2StableEarningsByKey = useMemo((): V2StableHarvestEarningsByKey => {
+    const out: V2StableHarvestEarningsByKey = {}
+    if (!v2StablePendingWeiStrings?.length || !cakePrice.gt(0)) return out
+    v2Targets.forEach((target, i) => {
+      const weiStr = v2StablePendingWeiStrings[i]
+      if (!weiStr) return
+      const wei = BigInt(weiStr)
+      if (wei === 0n) return
+      const pendingCakeAmount = +formatBigInt(wei, 5)
+      if (pendingCakeAmount <= 0) return
+      const earningsUSD = new BigNumber(pendingCakeAmount).times(cakePrice.toString()).toNumber()
+      out[target.key] = { earningsUSD, pendingCakeAmount }
+    })
+    return out
+  }, [v2Targets, v2StablePendingWeiStrings, cakePrice])
+
+  const isCurrentChainEvmLoading =
+    isCurrentChainPositionsLayerLoading || v3EarningsLoading || (v2Targets.length > 0 && v2StablePendingLoading)
+
   // --- Other EVM chains with staked / Infinity liquidity (from background scan) ---
   // When the active chain is Solana, otherEvmChainIds is all EVM chains, so this still surfaces
   // “switch network” targets. When active is EVM, v3Other / infinity*Other exclude the current chain.
@@ -415,8 +455,9 @@ export function useHarvestModalData(): HarvestModalData {
   const evmTotalEarningsUSD = useMemo(
     () =>
       infinityHarvestPositions.reduce((acc, p) => acc + p.earningsUSD, 0) +
-      v3HarvestPositions.reduce((acc, p) => acc + p.earningsUSD, 0),
-    [infinityHarvestPositions, v3HarvestPositions],
+      v3HarvestPositions.reduce((acc, p) => acc + p.earningsUSD, 0) +
+      Object.values(v2StableEarningsByKey).reduce((acc, v) => acc + v.earningsUSD, 0),
+    [infinityHarvestPositions, v3HarvestPositions, v2StableEarningsByKey],
   )
 
   const { solanaPositions, solanaTotalEarningsUSD, solanaHarvestTargets, solanaLoading } = useSolanaHarvestModalData()
@@ -429,6 +470,7 @@ export function useHarvestModalData(): HarvestModalData {
     evmTotalEarningsUSD,
     v3StakedTokenIds,
     v2Targets,
+    v2StableEarningsByKey,
     otherChainsWithRewards,
     solanaPositions,
     solanaTotalEarningsUSD,

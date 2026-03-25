@@ -13,7 +13,11 @@ import type { InfinityCLPositionDetail, StableLPDetail, V2LPDetail } from 'state
 import { LinkText } from 'components/Liquidity/LinkText'
 import { HarvestTxStatus, evmTxMapAtom, evmHarvestingAtom } from './state/atoms'
 import { useEvmHarvestAll, type V2HarvestTarget } from './hooks/useEvmHarvestAll'
-import type { V3HarvestPositionEnriched, InfinityHarvestPositionEnriched } from './hooks/useHarvestModalData'
+import type {
+  V3HarvestPositionEnriched,
+  InfinityHarvestPositionEnriched,
+  V2StableHarvestEarningsByKey,
+} from './hooks/useHarvestModalData'
 import { PositionCard } from './shared/PositionCard'
 import { VerticalList } from './shared/styles'
 
@@ -93,15 +97,21 @@ function InfinityHarvestRow({
 function V2HarvestRow({
   position,
   txMap,
+  v2StableEarningsByKey,
   isLast,
 }: {
   position: V2LPDetail
   txMap: Record<string, { status?: HarvestTxStatus }>
+  v2StableEarningsByKey: V2StableHarvestEarningsByKey
   isLast?: boolean
 }) {
   const { chainId } = position.pair
   const cake = CAKE[chainId]
   const txKey = `v2-${position.pair?.liquidityToken?.address}`
+  const { earningsUSD, pendingCakeAmount } = v2StableEarningsByKey[txKey] ?? {
+    earningsUSD: 0,
+    pendingCakeAmount: 0,
+  }
 
   if (!position.pair?.token0 || !position.pair?.token1) return null
 
@@ -109,8 +119,8 @@ function V2HarvestRow({
     <PositionCard
       currency0={position.pair.token0}
       currency1={position.pair.token1}
-      earningsUSD={0}
-      rewards={cake ? [{ currency: cake, amount: 0 }] : []}
+      earningsUSD={earningsUSD}
+      rewards={cake ? [{ currency: cake, amount: pendingCakeAmount }] : []}
       status={txMap[txKey]?.status}
       isLast={isLast}
     />
@@ -120,10 +130,12 @@ function V2HarvestRow({
 function StableHarvestRow({
   position,
   txMap,
+  v2StableEarningsByKey,
   isLast,
 }: {
   position: StableLPDetail
   txMap: Record<string, { status?: HarvestTxStatus }>
+  v2StableEarningsByKey: V2StableHarvestEarningsByKey
   isLast?: boolean
 }) {
   const { chainId } = position.pair.liquidityToken
@@ -131,6 +143,10 @@ function StableHarvestRow({
   const lpAddress: string | undefined =
     (position as any).pair?.stableSwapAddress ?? position.pair?.liquidityToken?.address
   const txKey = `ss-${lpAddress}`
+  const { earningsUSD, pendingCakeAmount } = v2StableEarningsByKey[txKey] ?? {
+    earningsUSD: 0,
+    pendingCakeAmount: 0,
+  }
 
   if (!position.pair?.token0 || !position.pair?.token1) return null
 
@@ -138,8 +154,8 @@ function StableHarvestRow({
     <PositionCard
       currency0={position.pair.token0}
       currency1={position.pair.token1}
-      earningsUSD={0}
-      rewards={cake ? [{ currency: cake, amount: 0 }] : []}
+      earningsUSD={earningsUSD}
+      rewards={cake ? [{ currency: cake, amount: pendingCakeAmount }] : []}
       status={txMap[txKey]?.status}
       isLast={isLast}
     />
@@ -153,9 +169,9 @@ export interface EvmHarvestPanelProps {
   infinityHarvestPositions: InfinityHarvestPositionEnriched[]
   v2Positions: V2LPDetail[]
   stablePositions: StableLPDetail[]
-  totalEarningsUSD: number
   v3StakedTokenIds: string[]
   v2Targets: V2HarvestTarget[]
+  v2StableEarningsByKey: V2StableHarvestEarningsByKey
   otherChainsWithRewards?: number[]
   /** When true, hide the switch-network message until the other-chains scan finishes */
   otherChainsLoading?: boolean
@@ -167,9 +183,9 @@ export function EvmHarvestPanel({
   infinityHarvestPositions,
   v2Positions,
   stablePositions,
-  totalEarningsUSD,
   v3StakedTokenIds,
   v2Targets,
+  v2StableEarningsByKey,
   otherChainsWithRewards = [],
   otherChainsLoading = false,
   onSwitchChain,
@@ -192,6 +208,41 @@ export function EvmHarvestPanel({
   )
 
   const chainName = chainId ? chainNames[chainId] : ''
+
+  // Compute total only from positions whose tokens can actually be resolved by the row
+  // components — this prevents hidden/null rows (unknown tokens) from inflating the header total.
+  // V3HarvestRow uses getTokenByAddress (synchronous); InfinityHarvestRow uses useCurrencyByChainId
+  // (async) so we gate on pool key addresses being present as a best-effort synchronous proxy.
+  const totalEarningsUSD = useMemo(() => {
+    const v3Earnings = v3HarvestPositions.reduce((acc, item) => {
+      const { position } = item
+      const currency0 = getTokenByAddress(position.chainId, position.token0)
+      const currency1 = getTokenByAddress(position.chainId, position.token1)
+      if (!currency0 || !currency1) return acc
+      return acc + item.earningsUSD
+    }, 0)
+
+    const infinityEarnings = infinityHarvestPositions.reduce((acc, item) => {
+      const { position } = item
+      if (!position.poolKey?.currency0 || !position.poolKey?.currency1) return acc
+      return acc + item.earningsUSD
+    }, 0)
+
+    let v2StableEarnings = 0
+    for (const pos of v2Positions) {
+      if (!pos.pair?.token0 || !pos.pair?.token1) continue
+      const key = `v2-${pos.pair?.liquidityToken?.address}`
+      v2StableEarnings += v2StableEarningsByKey[key]?.earningsUSD ?? 0
+    }
+    for (const pos of stablePositions) {
+      if (!pos.pair?.token0 || !pos.pair?.token1) continue
+      const lp: string | undefined = (pos as any).pair?.stableSwapAddress ?? pos.pair?.liquidityToken?.address
+      const key = `ss-${lp}`
+      v2StableEarnings += v2StableEarningsByKey[key]?.earningsUSD ?? 0
+    }
+
+    return v3Earnings + infinityEarnings + v2StableEarnings
+  }, [v3HarvestPositions, infinityHarvestPositions, v2Positions, stablePositions, v2StableEarningsByKey])
 
   // Flatten all positions into a single ordered list so we can determine isLast
   const allRows = useMemo(
@@ -254,6 +305,7 @@ export function EvmHarvestPanel({
                     key={`v2-${row.pos.pair?.liquidityToken?.address}`}
                     position={row.pos}
                     txMap={txMap}
+                    v2StableEarningsByKey={v2StableEarningsByKey}
                     isLast={isLast}
                   />
                 )
@@ -263,6 +315,7 @@ export function EvmHarvestPanel({
                   key={`ss-${(row.pos as any).pair?.stableSwapAddress ?? row.pos.pair?.liquidityToken?.address}`}
                   position={row.pos}
                   txMap={txMap}
+                  v2StableEarningsByKey={v2StableEarningsByKey}
                   isLast={isLast}
                 />
               )

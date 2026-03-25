@@ -41,9 +41,9 @@ export function HarvestEarningsModal({ isOpen, onDismiss }: HarvestEarningsModal
     infinityHarvestPositions,
     v2Positions,
     stablePositions,
-    evmTotalEarningsUSD,
     v3StakedTokenIds,
     v2Targets,
+    v2StableEarningsByKey,
     otherChainsWithRewards,
     solanaPositions,
     solanaTotalEarningsUSD,
@@ -112,9 +112,9 @@ export function HarvestEarningsModal({ isOpen, onDismiss }: HarvestEarningsModal
                   infinityHarvestPositions={infinityHarvestPositions}
                   v2Positions={v2Positions}
                   stablePositions={stablePositions}
-                  totalEarningsUSD={evmTotalEarningsUSD}
                   v3StakedTokenIds={v3StakedTokenIds}
                   v2Targets={v2Targets}
+                  v2StableEarningsByKey={v2StableEarningsByKey}
                   otherChainsWithRewards={otherChainsWithRewards}
                   otherChainsLoading={isOtherChainsEvmLoading}
                   onSwitchChain={handleSwitchChain}
