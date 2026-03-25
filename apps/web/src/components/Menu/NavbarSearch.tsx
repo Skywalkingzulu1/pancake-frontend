@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import { ChainLogo } from 'components/Logo/ChainLogo'
+import { TokenPairLogo } from 'components/TokenImage'
 import { CHAIN_QUERY_NAME } from 'config/chains'
 import { PERSIST_CHAIN_KEY } from 'config/constants'
+import { ASSET_CDN } from 'config/constants/endpoints'
 import { useAccountActiveChain } from 'hooks/useAccountActiveChain'
 import { useActiveChainId } from 'hooks/useActiveChainId'
 import { useAtom } from 'jotai'
@@ -21,6 +22,7 @@ import { useAllChainsOpts } from 'views/universalFarms/hooks/useMultiChains'
 import { ChainId, UnifiedChainId } from '@pancakeswap/chains'
 import { useDebounce } from '@pancakeswap/hooks'
 import { useTranslation } from '@pancakeswap/localization'
+import { Token } from '@pancakeswap/sdk'
 import {
   ArrowFirstIcon,
   ArrowForwardIcon,
@@ -38,7 +40,6 @@ import {
   TradeIcon,
   useMatchBreakpoints,
 } from '@pancakeswap/uikit'
-import { Token } from '@pancakeswap/sdk'
 import {
   CurrencyLogo,
   INetworkProps,
@@ -47,7 +48,6 @@ import {
   TokenOverview,
 } from '@pancakeswap/widgets-internal'
 import { useInfiniteQuery, useQueries } from '@tanstack/react-query'
-import { TokenPairLogo } from 'components/TokenImage'
 
 import { useWalletPanel } from './WalletPanelContext'
 
@@ -95,7 +95,7 @@ type TopPoolApi = {
 const NAVBAR_SEARCH_RECENT_ITEMS_KEY = 'navbarSearchRecentItems'
 const RECENT_SEARCH_STORAGE_LIMIT = 20
 const RECENT_SEARCH_DISPLAY_LIMIT = 3
-const ALL_TAB_DISPLAY_LIMIT = 5
+const ALL_TAB_DISPLAY_LIMIT = 3
 const SEARCH_RESULTS_PAGE_SIZE = 20
 const SEARCH_DEBOUNCE_MS = 300
 const CHAIN_TOP_FETCH_STAGGER_MS = 1000
@@ -151,10 +151,13 @@ const Kbd = styled(Box)`
 
 const SearchModalCard = styled.div`
   width: min(440px, calc(100vw - 16px));
+  height: 488px;
   border-radius: 24px;
   border: 1px solid ${({ theme }) => theme.colors.cardBorder};
   background: ${({ theme }) => theme.colors.cardSecondary};
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
 `
 
 const SearchPanelHeader = styled.div`
@@ -210,23 +213,22 @@ const FilterButton = styled.button<{ $active: boolean }>`
   border: 0;
   background: transparent;
   cursor: pointer;
-  color: ${({ theme, $active }) => ($active ? theme.colors.primary : theme.colors.textSubtle)};
+  color: ${({ theme, $active }) => ($active ? theme.colors.secondary : theme.colors.textSubtle)};
   font-size: 14px;
   font-weight: ${({ $active }) => ($active ? 600 : 400)};
 `
 
-const TabsDivider = styled.div`
-  height: 1px;
-  margin: 8px -16px 0;
-  background: ${({ theme }) => theme.colors.cardBorder};
-`
-
 const SearchPanelBody = styled.div`
   background: ${({ theme }) => theme.colors.cardSecondary};
-  min-height: 360px;
-  max-height: 560px;
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  padding: 8px 16px 16px;
+  padding: 8px 11px 16px 16px;
+  margin-right: 5px;
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  scrollbar-width: thin;
 `
 
 const Section = styled.div`
@@ -244,10 +246,21 @@ const SectionTitle = styled.div`
   padding: 0 8px;
 `
 
+const ClearButton = styled.button`
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  color: ${({ theme }) => theme.colors.secondary};
+  font-size: 12px;
+  font-weight: 600;
+`
+
 const ResultList = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 0;
 `
 
 const ResultRow = styled.button<{ $active?: boolean }>`
@@ -256,7 +269,7 @@ const ResultRow = styled.button<{ $active?: boolean }>`
   align-items: center;
   width: 100%;
   gap: 12px;
-  padding: 8px 12px;
+  padding: 8px;
   border: 0;
   border-radius: 16px;
   background: ${({ theme, $active }) => ($active ? theme.colors.tertiary : 'transparent')};
@@ -389,8 +402,9 @@ const NetworkFilterDropdown = styled.div`
     padding: 8px 0;
     border-radius: 16px !important;
     border: 1px solid ${({ theme }) => theme.colors.secondary} !important;
-    background: ${({ theme }) => theme.colors.input};
-    box-shadow: 2px 2px 2px 2px #7645d933, -2px 2px 2px 2px #7645d933;
+    .p-multiselect-items-wrapper {
+      height: auto;
+    }
   }
 `
 
@@ -407,10 +421,17 @@ const NetworkBadge = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
+  border-radius: 35%;
   border: 2px solid ${({ theme }) => theme.colors.input};
   background: #1e1e1e;
   overflow: hidden;
+`
+
+const NetworkBadgeImage = styled.img`
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  border-radius: 35%;
 `
 
 const NetworkOverflowBadge = styled.div`
@@ -430,7 +451,11 @@ const NetworkOverflowBadge = styled.div`
 `
 
 const SearchLogoWrap = styled.div`
+  height: 40px;
   flex-shrink: 0;
+  > div {
+    height: 36px;
+  }
 `
 
 const PoolOverviewWrap = styled.div`
@@ -752,7 +777,7 @@ function SearchTokenLogo({ chainId, address, symbol }: { chainId: UnifiedChainId
 
   return (
     <SearchLogoWrap>
-      <CurrencyLogo currency={currencyInfo} size="40px" showChainLogo />
+      <CurrencyLogo style={{ height: '36px' }} currency={currencyInfo} size="36px" showChainLogo />
     </SearchLogoWrap>
   )
 }
@@ -1066,6 +1091,10 @@ const NavbarSearchSurface: React.FC<{ mobile?: boolean }> = ({ mobile = false })
     [setRecentItems],
   )
 
+  const clearRecentItems = useCallback(() => {
+    setRecentItems([])
+  }, [setRecentItems])
+
   const openResult = useCallback(
     (item: SearchResult) => {
       recordRecentItem(item)
@@ -1228,7 +1257,7 @@ const NavbarSearchSurface: React.FC<{ mobile?: boolean }> = ({ mobile = false })
               <Text bold fontSize="14px" color="text" style={{ lineHeight: 1.4 }}>
                 {item.symbol}
               </Text>
-              <Text color="secondary" fontSize="14px" style={{ lineHeight: 1.4 }}>
+              <Text color="textSubtle" fontSize="14px" style={{ lineHeight: 1.4 }}>
                 {item.name}
               </Text>
             </ResultTitleRow>
@@ -1326,7 +1355,10 @@ const NavbarSearchSurface: React.FC<{ mobile?: boolean }> = ({ mobile = false })
                     <NetworkStack>
                       {visibleNetworkIds.map((chainId) => (
                         <NetworkBadge key={chainId}>
-                          <ChainLogo chainId={chainId} width={16} height={16} />
+                          <NetworkBadgeImage
+                            alt={`chain-${chainId}`}
+                            src={`${ASSET_CDN}/web/chains/square/${chainId}.svg`}
+                          />
                         </NetworkBadge>
                       ))}
                       {selectedNetworks.length > 3 && (
@@ -1362,7 +1394,6 @@ const NavbarSearchSurface: React.FC<{ mobile?: boolean }> = ({ mobile = false })
                     {t('Pools')}
                   </FilterButton>
                 </FiltersRow>
-                <TabsDivider />
               </FiltersStack>
             </SearchPanelHeader>
 
@@ -1374,6 +1405,9 @@ const NavbarSearchSurface: React.FC<{ mobile?: boolean }> = ({ mobile = false })
                     <Text color="textSubtle" fontSize="12px">
                       {t('Recent Searches')}
                     </Text>
+                    <ClearButton type="button" onClick={clearRecentItems}>
+                      {t('Clear')}
+                    </ClearButton>
                   </SectionTitle>
                   <ResultList>{visibleRecentItems.map((item) => renderResultRow(item, 'recent'))}</ResultList>
                 </Section>

@@ -103,11 +103,12 @@ const SelectContainer = styled.div`
       .p-checkbox-box {
         border-color: ${({ theme }) => theme.colors.success};
         background-color: ${({ theme }) => theme.colors.success};
+        border-bottom: 2px solid rgba(0, 0, 0, 0.20);
       }
 
       .p-checkbox-icon.p-icon {
         position: absolute;
-        top: 50%;
+        top: 47%;
         left: 0;
         right: 0;
         margin: auto;

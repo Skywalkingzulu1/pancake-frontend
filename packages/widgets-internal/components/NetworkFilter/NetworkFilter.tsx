@@ -1,3 +1,7 @@
+import { useCallback, useImperativeHandle, useRef, useState } from "react";
+
+import styled, { css } from "styled-components";
+
 import { Trans, useTranslation } from "@pancakeswap/localization";
 import {
   Button,
@@ -7,8 +11,6 @@ import {
   type MultiSelectHandle,
   useMatchBreakpoints,
 } from "@pancakeswap/uikit";
-import { useCallback, useImperativeHandle, useRef, useState } from "react";
-import styled, { css } from "styled-components";
 
 export interface NetworkFilterHandle {
   show: () => void;
@@ -69,6 +71,7 @@ const ItemContainer = styled.div`
 
   .network-icon {
     flex: 1;
+    border-radius: 35%;
   }
 `;
 
