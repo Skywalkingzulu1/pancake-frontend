@@ -33,7 +33,7 @@ export const ACTIONS_ABI = {
   ]),
   // 0x03
   [ACTIONS.CL_BURN_POSITION]: parseAbiParameters([
-    'uint256 tokenId, PositionConfig config, uint128 amount0Min, uint128 amount1Min, bytes hookData',
+    'uint256 tokenId, PositionConfig positionConfig, uint128 amount0Min, uint128 amount1Min, bytes hookData',
     ...ABI_STRUCT_POSITION_CONFIG,
   ]),
   // 0x04

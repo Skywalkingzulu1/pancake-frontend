@@ -1,7 +1,7 @@
 import { encodeFunctionData, Hex } from 'viem'
 import { CLPositionManagerAbi } from '../../../abis'
 import { ACTIONS } from '../../../constants/actions'
-import { CLPositionConfig, EncodedCLPositionConfig } from '../../../types'
+import { CLPositionConfig } from '../../../types'
 import { encodeCLPoolParameters } from '../../../utils'
 import { ActionsPlanner } from '../../../utils/ActionsPlanner'
 
@@ -14,7 +14,10 @@ export const encodeCLPositionManagerBurnCalldata = (
   deadline: bigint
 ) => {
   const planner = new ActionsPlanner()
-  const encodedPositionConfig: EncodedCLPositionConfig = {
+
+  // Pass raw PositionConfig (not encoded) - the ActionsPlanner will encode it
+  // Note: The PositionConfig should have the poolKey.parameters already encoded via encodeCLPoolParameters
+  const rawPositionConfig = {
     poolKey: {
       ...positionConfig.poolKey,
       parameters: encodeCLPoolParameters(positionConfig.poolKey.parameters),
@@ -23,7 +26,7 @@ export const encodeCLPositionManagerBurnCalldata = (
     tickUpper: positionConfig.tickUpper,
   }
 
-  planner.add(ACTIONS.CL_BURN_POSITION, [tokenId, encodedPositionConfig, amount0Min, amount1Min, hookData])
+  planner.add(ACTIONS.CL_BURN_POSITION, [tokenId, rawPositionConfig, amount0Min, amount1Min, hookData])
   const calls = planner.finalizeModifyLiquidityWithClose(positionConfig.poolKey)
 
   return encodeFunctionData({

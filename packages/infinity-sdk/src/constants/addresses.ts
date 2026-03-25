@@ -1,7 +1,15 @@
 import { ChainId } from '@pancakeswap/chains'
 import { Address } from 'viem'
 
-export const INFINITY_SUPPORTED_CHAINS = [ChainId.BSC, ChainId.BSC_TESTNET, ChainId.SEPOLIA, ChainId.BASE] as const
+// Currently supported chains - will expand as Infinity deploys to new networks
+export const INFINITY_SUPPORTED_CHAINS = [
+  ChainId.BSC,
+  ChainId.BSC_TESTNET,
+  ChainId.SEPOLIA,
+  ChainId.BASE,
+  // Future support: ChainId.MONAD_MAINNET,
+  // Future support: ChainId.ARBITRUM_ONE,
+] as const
 
 export type InfinitySupportedChains = (typeof INFINITY_SUPPORTED_CHAINS)[number]
 
