@@ -1,6 +1,7 @@
 import { UnifiedCurrency } from '@pancakeswap/sdk'
 import { Currency } from '@pancakeswap/swap-sdk-core'
 import { FlexGap, Text } from '@pancakeswap/uikit'
+import type { ReactNode } from 'react'
 import { formatFiatNumber } from '@pancakeswap/utils/formatFiatNumber'
 import { formatNumber } from '@pancakeswap/utils/formatNumber'
 import { DoubleCurrencyLogo } from '@pancakeswap/widgets-internal'
@@ -21,6 +22,7 @@ interface PositionCardProps {
   rewards: RewardInfo[]
   status?: HarvestTxStatus
   isLast?: boolean
+  children?: ReactNode
 }
 
 const CardRow = styled(FlexGap)<{ $isLast?: boolean }>`
@@ -35,6 +37,7 @@ export function PositionCard({
   rewards,
   status,
   isLast,
+  children,
 }: PositionCardProps) {
   const showStatus = status && status !== HarvestTxStatus.Idle
 
@@ -80,6 +83,7 @@ export function PositionCard({
           </Text>
         </FlexGap>
       ) : null}
+      {children}
     </CardRow>
   )
 }

@@ -108,17 +108,15 @@ function SolanaPositionRow({
   const isFailed = status === HarvestTxStatus.Failed
 
   return (
-    <FlexGap flexDirection="column" gap="8px" width="100%">
-      <PositionCard
-        currency0={position.currency0}
-        currency1={position.currency1}
-        tokenId={position.tokenId}
-        earningsUSD={position.earningsUSD}
-        rewards={position.rewards}
-        status={status}
-        isLast={isLast}
-      />
-
+    <PositionCard
+      currency0={position.currency0}
+      currency1={position.currency1}
+      tokenId={position.tokenId}
+      earningsUSD={position.earningsUSD}
+      rewards={position.rewards}
+      status={status}
+      isLast={isLast}
+    >
       {!status && (
         <Button width="100%" scale="sm" variant="primary60Outline" onClick={harvest}>
           {t('Harvest')}
@@ -153,6 +151,6 @@ function SolanaPositionRow({
           </Message>
         </>
       )}
-    </FlexGap>
+    </PositionCard>
   )
 }
