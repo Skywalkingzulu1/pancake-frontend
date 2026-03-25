@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useMemo, useRef, useState } from 'react'
 
 import { RecentTransactions } from 'components/App/Transactions/TransactionsModal'
 import { ChainLogo } from 'components/Logo/ChainLogo'
@@ -18,10 +18,10 @@ import { GiftInfoDetailView } from 'views/Gift/components/GiftInfoDetailView'
 import { GiftsDashboard } from 'views/Gift/components/GiftsDashboard'
 import { CancelGiftProvider } from 'views/Gift/providers/CancelGiftProvider'
 import { useClaimGiftContext } from 'views/Gift/providers/ClaimGiftProvider'
-import { useAllChainsOpts } from 'views/universalFarms/hooks/useMultiChains'
+import { NetworkSelectPanel } from 'components/NetworkSwitcherModal'
 import { useConnect } from 'wagmi'
 
-import { NonEVMChainId, UnifiedChainId } from '@pancakeswap/chains'
+import { NonEVMChainId } from '@pancakeswap/chains'
 import { useTheme } from '@pancakeswap/hooks'
 import { useTranslation } from '@pancakeswap/localization'
 import { previouslyUsedEvmWalletsAtom } from '@pancakeswap/ui-wallets/src/state/atom'
@@ -44,7 +44,6 @@ import {
   TokensOnPCSIcon,
   useMatchBreakpoints,
 } from '@pancakeswap/uikit'
-import { INetworkProps, NetworkFilter, type NetworkFilterHandle } from '@pancakeswap/widgets-internal'
 import { useWallet } from '@solana/wallet-adapter-react'
 
 import { ActionButton } from './ActionButton'
@@ -111,27 +110,23 @@ const ChainSelectorButton = styled.button`
   cursor: pointer;
 `
 
-const ChainFilterInline = styled(Box)`
-  padding: 0 16px;
+const ChainPickerOverlay = styled(Box)`
+  position: absolute;
+  top: 72px;
+  left: 16px;
+  right: 16px;
+  z-index: 10;
+  border-radius: 16px;
+  border: 1px solid ${({ theme }) => theme.colors.secondary};
+  background: ${({ theme }) => theme.colors.input};
+  box-shadow: 2px 2px 2px 2px #7645d933, -2px 2px 2px 2px #7645d933;
+  overflow: hidden;
+`
 
-  .select-input-container {
-    height: 0;
-    min-height: 0;
-    padding: 0;
-    border: none !important;
-    overflow: hidden;
-    opacity: 0;
-    pointer-events: none;
-    box-shadow: none !important;
-  }
-
-  .p-multiselect-panel {
-    padding: 8px 0;
-    border-radius: 16px !important;
-    border: 1px solid ${({ theme }) => theme.colors.secondary} !important;
-    background: ${({ theme }) => theme.colors.input};
-    box-shadow: 2px 2px 2px 2px #7645d933, -2px 2px 2px 2px #7645d933;
-  }
+const ChainPickerBackdrop = styled(Box)`
+  position: absolute;
+  inset: 0;
+  z-index: 9;
 `
 
 const FilterRow = styled(Flex)`
@@ -237,48 +232,19 @@ export const WalletContent = ({
   // Fetch balances using the hook we created
   const { balances, isLoading, totalBalanceUsd } = useMultichainAddressBalance()
   const isListedToken = useIsListedToken()
-  const allChainsOpts = useAllChainsOpts()
-  const allNetworkIds = useMemo(() => allChainsOpts.map((o) => o.value as UnifiedChainId), [allChainsOpts])
 
-  const [selectedChains, setSelectedChains] = useState<UnifiedChainId[]>([])
   const [hideSmallBalances, setHideSmallBalances] = useState(false)
   const [showOnlyListed, setShowOnlyListed] = useState(false)
   const [showChainPicker, setShowChainPicker] = useState(false)
   const chainPickerRef = useRef<HTMLButtonElement>(null)
-  const networkFilterPanelRef = useRef<NetworkFilterHandle>(null)
 
-  useEffect(() => {
-    setSelectedChains((current) => {
-      if (current.length === 0) return allNetworkIds
-      const next = current.filter((id) => allNetworkIds.includes(id))
-      if (next.length === current.length && next.every((id, i) => id === current[i])) return current
-      return next.length > 0 ? next : allNetworkIds
-    })
-  }, [allNetworkIds])
-
-  const handleChainFilterChange = useCallback<INetworkProps['onChange']>((value, event) => {
-    if (value.length === 0) {
-      event.preventDefault()
-      return
-    }
-    setSelectedChains(value as UnifiedChainId[])
-  }, [])
-
-  useEffect(() => {
-    if (showChainPicker) {
-      networkFilterPanelRef.current?.show()
-    }
-  }, [showChainPicker])
-
-  const selectedChainSet = useMemo(() => new Set(selectedChains), [selectedChains])
   const filteredBalances = useMemo(() => {
     return balances.filter((balance) => {
-      if (!selectedChainSet.has(balance.chainId)) return false
       if (hideSmallBalances && (balance.price?.totalUsd ?? 0) < 0.1) return false
       if (showOnlyListed && !isListedToken(balance.chainId, balance.token.address)) return false
       return true
     })
-  }, [balances, selectedChainSet, hideSmallBalances, showOnlyListed, isListedToken])
+  }, [balances, hideSmallBalances, showOnlyListed, isListedToken])
 
   const balanceDisplay = useMemo(() => {
     const display = formatAmount(totalBalanceUsd)?.split('.')
@@ -400,7 +366,16 @@ export const WalletContent = ({
       maxHeight={isMobile ? 'auto' : 'calc(100vh - 80px)'}
       maxWidth={isMobile ? '100%' : '377px'}
       overflowY={isMobile ? undefined : 'auto'}
+      position="relative"
     >
+      {showChainPicker && viewState === ViewState.WALLET_INFO && (
+        <>
+          <ChainPickerBackdrop onClick={() => setShowChainPicker(false)} />
+          <ChainPickerOverlay>
+            <NetworkSelectPanel onDismiss={() => setShowChainPicker(false)} />
+          </ChainPickerOverlay>
+        </>
+      )}
       {(evmAccount || solanaAccount) && viewState === ViewState.WALLET_INFO ? (
         <FlexGap padding="16px" justifyContent="space-between" alignItems="center" gap="8px">
           <ConnectedWalletsButton
@@ -425,18 +400,6 @@ export const WalletContent = ({
           </ChainSelectorButton>
         </FlexGap>
       ) : null}
-      {showChainPicker && viewState === ViewState.WALLET_INFO && (
-        <ChainFilterInline>
-          <NetworkFilter
-            panelRef={networkFilterPanelRef}
-            data={allChainsOpts}
-            value={selectedChains}
-            onChange={handleChainFilterChange}
-            multiple
-            onPanelClose={() => setShowChainPicker(false)}
-          />
-        </ChainFilterInline>
-      )}
       {viewState > ViewState.SEND_ASSETS && (
         <FlexGap py="16px" gap="8px" justifyContent="space-between" alignItems="center">
           <FlexGap alignItems="center" gap="8px" ml={isMobile ? '8px' : '16px'}>
