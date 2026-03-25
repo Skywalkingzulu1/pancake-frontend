@@ -30,6 +30,7 @@ import { PoolInfo } from 'state/farmsV4/state/type'
 import { useTransactionAdder } from 'state/transactions/hooks'
 import { useGasPrice } from 'state/user/hooks'
 import { calculateGasMargin } from 'utils'
+import { safeGetTokenPairPrice } from 'utils/safeGetTokenPairPrice'
 import { wrappedCurrency } from 'utils/wrappedCurrency'
 import { parseLiquidityPercentForSlider } from 'components/PositionModals/utils/parseLiquidityPercentForSlider'
 import { logGTMClickRemoveLiquidityEvent } from 'utils/customGTMEventTracking'
@@ -491,16 +492,9 @@ const V2PositionRemoveInner = ({ position, poolInfo }: V2PositionRemoveProps) =>
     return `$${result.isNegative() ? '0' : result.toFormat(2)}`
   }, [totalPositionUsd, removedTokensUsd])
 
-  // RATES section
-  const rate0Per1 = useMemo(() => {
-    if (!pair) return undefined
-    return pair.token0Price.toSignificant(6)
-  }, [pair])
-
-  const rate1Per0 = useMemo(() => {
-    if (!pair) return undefined
-    return pair.token1Price.toSignificant(6)
-  }, [pair])
+  // RATES — same as views/RemoveLiquidity: pair.priceOf(token) per displayed currency
+  const rateCurrency0PerCurrency1 = useMemo(() => safeGetTokenPairPrice(pair, tokenA), [pair, tokenA])
+  const rateCurrency1PerCurrency0 = useMemo(() => safeGetTokenPairPrice(pair, tokenB), [pair, tokenB])
 
   const isValid = !removeButtonError
   const needsApproval = approvalState !== ApprovalState.APPROVED
@@ -650,7 +644,7 @@ const V2PositionRemoveInner = ({ position, poolInfo }: V2PositionRemoveProps) =>
       )}
 
       {/* RATES */}
-      {pair && rate0Per1 && rate1Per0 && (
+      {pair && (
         <LightGreyCard mt="16px" padding="12px 16px" borderRadius="24px">
           <PreTitle mb="8px">{t('Rates')}</PreTitle>
           <Flex justifyContent="space-between">
@@ -658,7 +652,7 @@ const V2PositionRemoveInner = ({ position, poolInfo }: V2PositionRemoveProps) =>
               1 {currency0?.symbol}
             </Text>
             <Text small>
-              {rate1Per0} {currency1?.symbol}
+              {rateCurrency0PerCurrency1} {currency1?.symbol}
             </Text>
           </Flex>
           <Flex justifyContent="space-between" mt="4px">
@@ -666,7 +660,7 @@ const V2PositionRemoveInner = ({ position, poolInfo }: V2PositionRemoveProps) =>
               1 {currency1?.symbol}
             </Text>
             <Text small>
-              {rate0Per1} {currency0?.symbol}
+              {rateCurrency1PerCurrency0} {currency0?.symbol}
             </Text>
           </Flex>
         </LightGreyCard>
