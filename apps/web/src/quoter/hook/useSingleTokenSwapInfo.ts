@@ -2,7 +2,7 @@ import { Currency, CurrencyAmount, Price, TradeType } from '@pancakeswap/swap-sd
 import tryParseAmount from '@pancakeswap/utils/tryParseAmount'
 import { useActiveChainId } from 'hooks/useActiveChainId'
 import { useAtomValue } from 'jotai'
-import { bestAggregatorTradeAtom } from 'quoter/atom/bestAggregatorTradeAtom'
+import { bestAggregatorQuoteAtom } from 'quoter/atom/bestAggregatorQuoteAtom'
 import { useCurrentBlock } from 'state/block/hooks'
 import { getTokenAddress } from 'views/Swap/components/Chart/utils'
 import { InterfaceOrder } from 'views/Swap/utils'
@@ -46,7 +46,7 @@ export function useSingleTokenSwapInfo(query: Query): { [key: string]: number } 
     ver: 0,
   })
 
-  const quoteResult = useAtomValue(bestAggregatorTradeAtom(quoteOption))
+  const quoteResult = useAtomValue(bestAggregatorQuoteAtom(quoteOption))
 
   const bestTradeExactIn = quoteResult.map((x) => x.trade).unwrapOr(undefined)
 

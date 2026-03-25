@@ -52,6 +52,7 @@
     "@orbs-network/twap-ui": "0.11.51",
     "@orbs-network/twap-ui-pancake": "0.11.51",
     "@pancakeswap/achievements": "workspace:*",
+    "@pancakeswap/aggregator-sdk": "workspace:*",
     "@pancakeswap/blog": "workspace:*",
     "@pancakeswap/canonical-bridge": "workspace:*",
     "@pancakeswap/chains": "workspace:*",

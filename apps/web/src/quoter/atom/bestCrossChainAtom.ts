@@ -4,8 +4,11 @@ import { atomFamily } from 'jotai/utils'
 import { quoteTraceAtom } from 'quoter/perf/quoteTracker'
 import { BridgeTradeError, type QuoteQuery } from 'quoter/quoter.types'
 import { isEqualQuoteQuery } from 'quoter/utils/PoolHashHelper'
+import { findBestQuote } from 'quoter/utils/findBestQuote'
 import { type InterfaceOrder } from 'views/Swap/utils'
+import { bestAggregatorQuoteAtom } from './bestAggregatorQuoteAtom'
 import { bestSameChainAtom } from './bestSameChainAtom'
+import { bestXApiAtom } from './bestXAPIAtom'
 import { placeholderAtom } from './placeholderAtom'
 import { handlePlaceholderForPendingResult } from '../utils/placeholderHandler'
 
@@ -85,7 +88,57 @@ export const bestCrossChainQuoteAtom = atomFamily((_option: QuoteQuery) => {
         perf.tracker.report()
       }
     } else {
-      return get(bestSameChainAtom(_option))
+      const aggregatorResult = get(bestAggregatorQuoteAtom(_option))
+      const xResult = get(bestXApiAtom({ ..._option, routeKey: 'x' }))
+
+      const aggregatorFailed = aggregatorResult.isFail()
+      const xFailed = xResult.isFail()
+      const anyPending = aggregatorResult.isPending() || xResult.isPending()
+
+      if (aggregatorFailed) {
+        const fallbackResult = get(bestSameChainAtom(_option))
+
+        if (xFailed) {
+          return fallbackResult
+        }
+
+        const candidates = [xResult, fallbackResult]
+        const best = findBestQuote(...candidates)
+        if (best) {
+          const [bestOrder] = best
+          if (fallbackResult.isPending()) {
+            return Loadable.Pending<InterfaceOrder>(bestOrder).setExtra('placeholderHash', _option.placeholderHash!)
+          }
+          return Loadable.Just<InterfaceOrder>(bestOrder).setExtra('placeholderHash', _option.placeholderHash!)
+        }
+
+        return fallbackResult
+      }
+
+      const results = [aggregatorResult, xResult]
+      const best = findBestQuote(...results)
+
+      if (best) {
+        const [bestOrder] = best
+        if (anyPending) {
+          return Loadable.Pending<InterfaceOrder>(bestOrder).setExtra('placeholderHash', _option.placeholderHash!)
+        }
+        return Loadable.Just<InterfaceOrder>(bestOrder).setExtra('placeholderHash', _option.placeholderHash!)
+      }
+
+      if (anyPending) {
+        const placeHolder = get(placeholderAtom(_option.placeholderHash || ''))
+        if (placeHolder) {
+          return handlePlaceholderForPendingResult<InterfaceOrder>({
+            result: Loadable.Pending<InterfaceOrder>(),
+            placeholder: placeHolder,
+            placeholderHash: _option.placeholderHash,
+          })
+        }
+        return Loadable.Pending<InterfaceOrder>()
+      }
+
+      return Loadable.Nothing<InterfaceOrder>()
     }
   })
 }, isEqualQuoteQuery)
