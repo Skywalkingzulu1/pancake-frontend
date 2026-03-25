@@ -4146,7 +4146,6 @@
   "Enter in USD": "Ilagay sa USD",
   "Infinity | SS": "Infinity | SS",
   "3. Pool Filter": "3. Filter ng Pool",
-  "Pool is not created yet.": "Hindi pa nalilikha ang pool.",
   "Slippage bonus": "Slippage bonus",
   "Extra LP tokens earned when depositing the low-balance coin in the pool, appearing as a bonus for helping rebalance.": "Dagdag na LP token na kinita kapag nagdeposito ng coin na may mababang balanse sa pool, na lumalabas bilang bonus para makatulong sa pag-rebalance.",
   "Upcoming launches on CAKE.PAD": "Mga paparating na launch sa CAKE.PAD",
@@ -4214,5 +4213,16 @@
   "Chart display error": "Error sa pag-display ng chart",
   "Stable": "Stable",
   "stable": "stable",
-  "AI": "AI"
+  "AI": "AI",
+  "Unable to connect Base wallet": "Hindi maikonekta ang Base wallet",
+  "Retry connecting your Base wallet to continue using Cakepad.": "Subukang muling ikonekta ang iyong Base wallet para maipagpatuloy ang paggamit ng Cakepad.",
+  "Retry Base Wallet": "Subukang Muli ang Base Wallet",
+  "Reopen Cakepad": "Buksang muli ang Cakepad",
+  "Phantom EVM currently supports Ethereum, Base, and Monad only, current chainId is %chainId%": "Ang Phantom EVM ay kasalukuyang sumusuporta sa Ethereum, Base, at Monad lamang. Ang kasalukuyang chainId ay %chainId%.",
+  "Switch to Ethereum, Base, or Monad, or use another wallet.": "Lumipat sa Ethereum, Base, o Monad, o gumamit ng ibang wallet.",
+  "Classic": "Classic",
+  "Add Stable Liquidity": "Magdagdag ng Stable Liquidity",
+  "Create Infinity Stable Pool": "Gumawa ng Infinity Stable Pool",
+  "Pair address copied": "Nakopya ang pair address",
+  "Unsupported network": "Hindi suportadong network"
 }

@@ -4146,7 +4146,6 @@
   "Enter in USD": "Введіть у USD",
   "Infinity | SS": "Нескінченність | SS",
   "3. Pool Filter": "3. Фільтр пулів",
-  "Pool is not created yet.": "Пул ще не створено.",
   "Slippage bonus": "Бонус за прослизання",
   "Extra LP tokens earned when depositing the low-balance coin in the pool, appearing as a bonus for helping rebalance.": "Додаткові LP-токени, зароблені за внесення монети з низьким балансом у пул, що є бонусом за допомогу в ребалансуванні.",
   "Upcoming launches on CAKE.PAD": "Майбутні запуски на CAKE.PAD",
@@ -4214,5 +4213,16 @@
   "Chart display error": "Помилка відображення діаграми",
   "Stable": "Стейбл",
   "stable": "стейбл",
-  "AI": "ШІ"
+  "AI": "ШІ",
+  "Unable to connect Base wallet": "Не вдалося підключити гаманець Base",
+  "Retry connecting your Base wallet to continue using Cakepad.": "Повторіть спробу підключення вашого гаманця Base, щоб продовжити користуватися Cakepad.",
+  "Retry Base Wallet": "Повторити підключення гаманця Base",
+  "Reopen Cakepad": "Перевідкрити Cakepad",
+  "Phantom EVM currently supports Ethereum, Base, and Monad only, current chainId is %chainId%": "Phantom EVM наразі підтримує лише Ethereum, Base та Monad, поточний chainId: %chainId%",
+  "Switch to Ethereum, Base, or Monad, or use another wallet.": "Переключіться на Ethereum, Base або Monad, або використовуйте інший гаманець.",
+  "Classic": "Класичний",
+  "Add Stable Liquidity": "Додати стабільну ліквідність",
+  "Create Infinity Stable Pool": "Створити Infinity Stable Pool",
+  "Pair address copied": "Адресу пари скопійовано",
+  "Unsupported network": "Непідтримувана мережа"
 }

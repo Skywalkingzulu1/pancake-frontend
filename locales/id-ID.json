@@ -4146,7 +4146,6 @@
   "Enter in USD": "Masukkan dalam USD",
   "Infinity | SS": "Tak Terbatas | SS",
   "3. Pool Filter": "3. Filter Kolam",
-  "Pool is not created yet.": "Kolam belum dibuat.",
   "Slippage bonus": "Bonus slippage",
   "Extra LP tokens earned when depositing the low-balance coin in the pool, appearing as a bonus for helping rebalance.": "Token LP ekstra yang didapat saat menyetor koin dengan saldo rendah di kolam, yang muncul sebagai bonus karena membantu menyeimbangkan kembali.",
   "Upcoming launches on CAKE.PAD": "Peluncuran mendatang di CAKE.PAD",
@@ -4214,5 +4213,16 @@
   "Chart display error": "Kesalahan tampilan grafik",
   "Stable": "Stabil",
   "stable": "stabil",
-  "AI": "AI"
+  "AI": "AI",
+  "Unable to connect Base wallet": "Tidak dapat menghubungkan dompet Base",
+  "Retry connecting your Base wallet to continue using Cakepad.": "Coba hubungkan kembali dompet Base Anda untuk terus menggunakan Cakepad.",
+  "Retry Base Wallet": "Coba Lagi Dompet Base",
+  "Reopen Cakepad": "Buka kembali Cakepad",
+  "Phantom EVM currently supports Ethereum, Base, and Monad only, current chainId is %chainId%": "Phantom EVM saat ini hanya mendukung Ethereum, Base, dan Monad, chainId saat ini adalah %chainId%",
+  "Switch to Ethereum, Base, or Monad, or use another wallet.": "Beralih ke Ethereum, Base, atau Monad, atau gunakan dompet lain.",
+  "Classic": "Klasik",
+  "Add Stable Liquidity": "Tambah Likuiditas Stabil",
+  "Create Infinity Stable Pool": "Buat Pool Stabil Infinity",
+  "Pair address copied": "Alamat pair disalin",
+  "Unsupported network": "Jaringan tidak didukung"
 }

@@ -4146,7 +4146,6 @@
   "Enter in USD": "In USD eingeben",
   "Infinity | SS": "Unendlich | SS",
   "3. Pool Filter": "3. Pool-Filter",
-  "Pool is not created yet.": "Pool wurde noch nicht erstellt.",
   "Slippage bonus": "Slippage-Bonus",
   "Extra LP tokens earned when depositing the low-balance coin in the pool, appearing as a bonus for helping rebalance.": "Zusätzliche LP-Token, die als Bonus für die Unterstützung des Rebalancing verdient werden, wenn der Coin mit dem geringeren Bestand in den Pool eingezahlt wird.",
   "Upcoming launches on CAKE.PAD": "Bevorstehende Starts auf CAKE.PAD",
@@ -4214,5 +4213,16 @@
   "Chart display error": "Fehler bei der Diagrammanzeige",
   "Stable": "Stabil",
   "stable": "stabil",
-  "AI": "KI"
+  "AI": "KI",
+  "Unable to connect Base wallet": "Base-Wallet kann nicht verbunden werden",
+  "Retry connecting your Base wallet to continue using Cakepad.": "Verbinden Sie Ihre Base-Wallet erneut, um Cakepad weiter zu nutzen.",
+  "Retry Base Wallet": "Base-Wallet erneut verbinden",
+  "Reopen Cakepad": "Cakepad erneut öffnen",
+  "Phantom EVM currently supports Ethereum, Base, and Monad only, current chainId is %chainId%": "Phantom EVM unterstützt derzeit nur Ethereum, Base und Monad, die aktuelle chainId ist %chainId%",
+  "Switch to Ethereum, Base, or Monad, or use another wallet.": "Wechseln Sie zu Ethereum, Base oder Monad, oder verwenden Sie eine andere Wallet.",
+  "Classic": "Klassisch",
+  "Add Stable Liquidity": "Stabile Liquidität hinzufügen",
+  "Create Infinity Stable Pool": "Infinity Stable Pool erstellen",
+  "Pair address copied": "Paar-Adresse kopiert",
+  "Unsupported network": "Nicht unterstütztes Netzwerk"
 }

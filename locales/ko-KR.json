@@ -4146,7 +4146,6 @@
   "Enter in USD": "USD로 입력",
   "Infinity | SS": "무한 | SS",
   "3. Pool Filter": "3. 유동성 풀 필터",
-  "Pool is not created yet.": "유동성 풀이 아직 생성되지 않았습니다.",
   "Slippage bonus": "슬리피지 보너스",
   "Extra LP tokens earned when depositing the low-balance coin in the pool, appearing as a bonus for helping rebalance.": "유동성 풀에서 잔액이 적은 코인을 예치할 때 얻는 추가 LP 토큰으로, 리밸런싱을 돕는 보너스로 표시됩니다.",
   "Upcoming launches on CAKE.PAD": "CAKE.PAD 출시 예정",
@@ -4214,5 +4213,16 @@
   "Chart display error": "차트 표시 오류",
   "Stable": "스테이블",
   "stable": "스테이블",
-  "AI": "AI"
+  "AI": "AI",
+  "Unable to connect Base wallet": "Base 지갑에 연결할 수 없습니다",
+  "Retry connecting your Base wallet to continue using Cakepad.": "Cakepad를 계속 사용하려면 Base 지갑에 다시 연결해 주세요.",
+  "Retry Base Wallet": "Base 지갑 다시 연결",
+  "Reopen Cakepad": "Cakepad 다시 열기",
+  "Phantom EVM currently supports Ethereum, Base, and Monad only, current chainId is %chainId%": "Phantom EVM은 현재 Ethereum, Base, Monad만 지원합니다. 현재 chainId는 %chainId%입니다.",
+  "Switch to Ethereum, Base, or Monad, or use another wallet.": "Ethereum, Base 또는 Monad로 전환하거나 다른 지갑을 사용하세요.",
+  "Classic": "클래식",
+  "Add Stable Liquidity": "스테이블 유동성 추가",
+  "Create Infinity Stable Pool": "인피니티 스테이블 풀 생성",
+  "Pair address copied": "페어 주소 복사됨",
+  "Unsupported network": "지원되지 않는 네트워크"
 }

@@ -4146,7 +4146,6 @@
   "Enter in USD": "Introdu în USD",
   "Infinity | SS": "Infinit | SS",
   "3. Pool Filter": "3. Filtru fond comun",
-  "Pool is not created yet.": "Fondul comun nu este încă creat.",
   "Slippage bonus": "Bonus de slippage",
   "Extra LP tokens earned when depositing the low-balance coin in the pool, appearing as a bonus for helping rebalance.": "Jetoane LP suplimentare câștigate la depunerea monedei cu sold redus în fondul comun, apărând ca un bonus pentru ajutor la reechilibrare.",
   "Upcoming launches on CAKE.PAD": "Lansări viitoare pe CAKE.PAD",
@@ -4214,5 +4213,16 @@
   "Chart display error": "Eroare de afișare a graficului",
   "Stable": "Stabil",
   "stable": "stabil",
-  "AI": "AI"
+  "AI": "AI",
+  "Unable to connect Base wallet": "Nu s-a putut conecta portofelul Base",
+  "Retry connecting your Base wallet to continue using Cakepad.": "Reîncearcă să-ți conectezi portofelul Base pentru a continua să folosești Cakepad.",
+  "Retry Base Wallet": "Reîncearcă portofelul Base",
+  "Reopen Cakepad": "Redeschide Cakepad",
+  "Phantom EVM currently supports Ethereum, Base, and Monad only, current chainId is %chainId%": "Phantom EVM acceptă în prezent doar Ethereum, Base și Monad, chainId-ul curent este %chainId%",
+  "Switch to Ethereum, Base, or Monad, or use another wallet.": "Schimbă la Ethereum, Base sau Monad, sau folosește alt portofel.",
+  "Classic": "Clasic",
+  "Add Stable Liquidity": "Adaugă lichiditate stabilă",
+  "Create Infinity Stable Pool": "Creează un Pool stabil Infinity",
+  "Pair address copied": "Adresa perechii a fost copiată",
+  "Unsupported network": "Rețea neacceptată"
 }

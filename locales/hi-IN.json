@@ -4146,7 +4146,6 @@
   "Enter in USD": "USD में दर्ज करें",
   "Infinity | SS": "अनंत | SS",
   "3. Pool Filter": "3. पूल फ़िल्टर",
-  "Pool is not created yet.": "पूल अभी तक नहीं बनाया गया है।",
   "Slippage bonus": "स्लिपेज बोनस",
   "Extra LP tokens earned when depositing the low-balance coin in the pool, appearing as a bonus for helping rebalance.": "पूल में कम-बैलेंस वाले कॉइन को जमा करते समय कमाए गए अतिरिक्त LP टोकन, जो रीबैलेंस में मदद करने के लिए बोनस के रूप में दिखाई देते हैं।",
   "Upcoming launches on CAKE.PAD": "CAKE.PAD पर आगामी लॉन्च",
@@ -4214,5 +4213,16 @@
   "Chart display error": "चार्ट प्रदर्शन त्रुटि",
   "Stable": "स्टेबल",
   "stable": "स्टेबल",
-  "AI": "AI"
+  "AI": "AI",
+  "Unable to connect Base wallet": "Base वॉलेट कनेक्ट नहीं हो पा रहा है",
+  "Retry connecting your Base wallet to continue using Cakepad.": "Cakepad का उपयोग जारी रखने के लिए अपने Base वॉलेट से दोबारा कनेक्ट करें।",
+  "Retry Base Wallet": "Base वॉलेट से दोबारा कनेक्ट करें",
+  "Reopen Cakepad": "Cakepad फिर से खोलें",
+  "Phantom EVM currently supports Ethereum, Base, and Monad only, current chainId is %chainId%": "Phantom EVM वर्तमान में केवल Ethereum, Base, और Monad को ही सपोर्ट करता है, वर्तमान chainId %chainId% है",
+  "Switch to Ethereum, Base, or Monad, or use another wallet.": "Ethereum, Base, या Monad पर स्विच करें, या किसी दूसरे वॉलेट का उपयोग करें।",
+  "Classic": "क्लासिक",
+  "Add Stable Liquidity": "स्टेबल लिक्विडिटी जोड़ें",
+  "Create Infinity Stable Pool": "Infinity स्टेबल पूल बनाएं",
+  "Pair address copied": "पेयर एड्रेस कॉपी हो गया",
+  "Unsupported network": "असमर्थित नेटवर्क"
 }
